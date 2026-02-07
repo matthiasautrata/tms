@@ -363,4 +363,4 @@ The paper should present this as: "We argue for Route C in the general case, for
 - **Code name:** TMS
 - **Paper title:** "The Meaning Stack"
 - **Deeper concept (introduced within the paper):** Semantic Topology — the study of which properties of meaning are preserved as data moves between representations, contexts, and levels of abstraction. Originally chosen as evocative framing, but now earns its literal mathematical meaning: if the structure of meaning is a typed graph with partial ordering and cross-cutting facets (not a linear stack), then studying invariants under transformation across this structure *is* topology. Introduce in section 2 or 6 as the formal name for what we're describing.
-- **Folder:** `meaning-stack`
+- **Folder:** `TMS`
