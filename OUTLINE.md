@@ -195,8 +195,8 @@ No single tool spans all four.
 - **Analogy: building a city transit system.** Trains exist, tracks exist, signaling exists. The hard part is integration, maintenance, and getting people to use it.
 
 **5d. What about the AI hype?**
-- Current "context graph" approaches are logs-on-steroids — they record what happened, not what things mean
-- Context in our sense is prospective (what things ARE and COULD BE used for), not retrospective (what people DID)
+- Current "context graph" approaches capture provenance and usage patterns — what happened, who queried what, which assets co-occur. This is genuinely valuable for recommendation and lineage.
+- What they do not capture is semantics and intent — what things ARE and COULD BE used for, as opposed to what people DID with them. These are complementary, not competing: usage evidence can *inform* a semantic layer, and a semantic layer can *ground* usage-based recommendations.
 - LLMs amplify the problem: without semantic grounding, AI assistants make confident, plausible, wrong statements about data
 - The semantic layer is not competing with AI — it's the SUBSTRATE that makes AI trustworthy on enterprise data
 
@@ -280,7 +280,9 @@ Different organizations should choose differently based on their constraints, ma
 - Use cases too narrow/similar to generate the breadth needed for a general semantic layer
 
 **Why we still favor Route C:**
-Routes A and B share a known failure mode: comprehensive artifacts nobody uses. Route C's failure modes (island effect, champion dependency, premature generalization) are *operational* problems with known mitigations. Route A/B's failure mode (unused artifacts) is an *adoption* problem, harder to fix after the fact. We favor the strategy whose failures are more recoverable. (See ISSUE-18 for detailed contraindication criteria and failure scenarios.)
+Routes A and B share a known failure mode: comprehensive artifacts nobody uses. Route C's failure modes (island effect, champion dependency, premature generalization) are *operational* problems with known mitigations. Route A/B's failure mode (unused artifacts) is an *adoption* problem, harder to fix after the fact. We favor the strategy whose failures are more recoverable.
+
+**Critical caveat:** Route C requires *stronger* standards at the boundaries than Route A, precisely because the internals are loosely coupled. Without federation protocols and reconciliation cadence, use-case-first produces semantic silos worse than the data silos it replaces. The thin global sketch is not optional — it's what prevents Route C from degenerating into N incompatible micro-ontologies. (See ISSUE-18 for detailed contraindication criteria and failure scenarios.)
 
 **7c. All routes converge on the same steady state:**
 - Thin global semantic sketch (concepts, relationships, building codes)

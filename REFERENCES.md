@@ -254,6 +254,25 @@ Organized by relevance to paper sections. Format: citation key, full reference, 
 
 ---
 
+## Enterprise Data Architecture (Sections 3, 7, 8)
+
+**[Kimball 1996]** Kimball, Ralph. *The Data Warehouse Toolkit: Practical Techniques for Building Dimensional Data Warehouses*. John Wiley & Sons, 1996.
+- Dimensional modeling: facts and dimensions as the organizing abstraction for analytical data
+- Conformed dimensions as shared vocabulary across business processes
+- **TMS use: Section 3 — historical context. Conformed dimensions were an early attempt at shared semantics; the meaning stack generalizes the same impulse beyond star schemas.**
+
+**[Inmon 2005]** Inmon, W.H. *Building the Data Warehouse*. 4th ed. John Wiley & Sons, 2005.
+- Top-down enterprise data warehouse: model the enterprise first, derive departmental views
+- Normalized hub as single source of truth
+- **TMS use: Section 7 — Route A (top-down) is Inmon's strategy applied to semantics. Same strengths (coherence) and same failure mode (unused comprehensive artifacts).**
+
+**[Dehghani 2022]** Dehghani, Zhamak. *Data Mesh: Delivering Data-Driven Value at Scale*. O'Reilly Media, 2022.
+- Four principles: domain ownership, data as a product, self-serve platform, federated computational governance
+- Decentralized ownership with interoperability through standards
+- **TMS use: Section 7 — the meaning stack is arguably the "federated computational governance" layer of Data Mesh made concrete. Route C (use-case-first) aligns with domain ownership; the thin global sketch is the governance layer. Section 8d — "protocol, not product" directly parallels Dehghani's federated governance.**
+
+---
+
 ## Cross-References to RL2
 
 > **⚠️ INTERNAL ONLY — not for publication.** The RL2 local paths and cross-reference table below are working notes. For publication, cite the primary sources directly (all are listed above with full bibliographic entries). Remove this section before finalizing the paper bibliography.

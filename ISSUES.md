@@ -51,6 +51,9 @@ The RDF limitation is not a bug in RDF — it's a consequence of RDF modeling as
 - Research: how does FIBO handle this? How does schema.org?
 - Consider: the interpretation function I could itself be a named, versioned artifact — a "semantic lens" — rather than a global implicit assumption
 
+**Implementation-agnostic warning (from external review):**
+The paper must state the *requirement* (multiple valid interpretations of the same asset) without implying a magical solution exists. Named graphs, RDF-star, TypeDB, and property graphs are all candidate implementations — each with tradeoffs. If the paper leans too hard on "Semantic Lenses" as a concept without a standard backing it, it risks sounding like vaporware. The right move: TMS establishes *why* multi-perspective is fundamental; candidate mechanisms belong in §5 (feasibility) and the downstream architecture paper. The concept of a "semantic lens" is preserved as an architectural idea (see INSIGHTS.md) but must not be presented as a solved problem.
+
 ---
 
 ### ISSUE-14: Formal Definition of Semantics
