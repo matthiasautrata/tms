@@ -51,6 +51,20 @@ The RDF limitation is not a bug in RDF — it's a consequence of RDF modeling as
 - Research: how does FIBO handle this? How does schema.org?
 - Consider: the interpretation function I could itself be a named, versioned artifact — a "semantic lens" — rather than a global implicit assumption
 
+**Sharpened framing (from discussion):**
+98% of enterprise data stays relational. The semantic layer is a thin interpretive overlay, not a migration target. So the architecture question is not "what replaces RDF?" but "what sits alongside relational?" This reduces to:
+
+1. **Relational** — where data lives. Immovable, non-negotiable.
+2. **Something** — where interpretation lives. Must support parameterized I, must map bidirectionally to (1).
+3. **RDF's role** — three possibilities:
+   - (a) RDF *is* the "something" — runtime substrate for interpretation. Problem: perspectival semantics.
+   - (b) RDF is a *spec language* that compiles to a more powerful target. Preserves standards ecosystem (SKOS, SHACL, OWL) at design time; runtime against relational could be views, policies, typed mappings.
+   - (c) RDF handles the subset it's good at (taxonomy, structural facts) while a different mechanism handles perspective-qualified interpretation.
+
+Options (b) and (c) are not mutually exclusive. The lens abstraction works with either: a lens is an interpretation function that compiles to whatever the runtime substrate requires.
+
+**TMS scope:** Establish the requirement (parameterized I is non-negotiable), name the abstraction (the lens), acknowledge honestly that no single existing formalism satisfies it cleanly, and defer the compilation/runtime question to the architecture paper. The paper's credibility depends on not pretending RDF solves this while also not dismissing RDF's real strengths.
+
 **Implementation-agnostic warning (from external review):**
 The paper must state the *requirement* (multiple valid interpretations of the same asset) without implying a magical solution exists. Named graphs, RDF-star, TypeDB, and property graphs are all candidate implementations — each with tradeoffs. If the paper leans too hard on "Semantic Lenses" as a concept without a standard backing it, it risks sounding like vaporware. The right move: TMS establishes *why* multi-perspective is fundamental; candidate mechanisms belong in §5 (feasibility) and the downstream architecture paper. The concept of a "semantic lens" is preserved as an architectural idea (see INSIGHTS.md) but must not be presented as a solved problem.
 
@@ -232,6 +246,40 @@ The city metaphor helps (building codes, property deeds) but needs operationaliz
 
 ---
 
+## Positioning and Differentiation
+
+### ISSUE-20: Explicit "What This Is Not" Distinctions
+**Status:** Open
+**Source:** External review #2
+
+Two independent reviews suggest the paper needs explicit differentiation from the three most likely misreadings:
+
+1. **vs. Data catalogs:** Search/find vs. meaning navigation that *reshapes the question*. Catalogs answer the query you bring; the meaning stack helps you discover you're asking the wrong query. (Marchionini's lookup vs. exploratory search.)
+
+2. **vs. Context graphs:** Retrospective usage ("what happened") vs. prospective meaning ("what things ARE and COULD BE used for"). Complementary, not competing — but fundamentally different in kind.
+
+3. **vs. Master Data Management:** Canonical instances ("the one true customer record") vs. multi-perspective interpretation ("customer means different things to risk and marketing, and both are correct"). MDM resolves ambiguity; the meaning stack models it.
+
+**Placement:** Could live in §5 (feasibility/landscape), §2 (after defining what semantics IS), or as a sidebar. The differentiations are short — 2–3 sentences each — but preempt the most common objections.
+
+**Note:** §5d already contains the context graph distinction informally. This issue asks whether to make all three explicit and prominent.
+
+---
+
+### ISSUE-21: AI Positioning — Mechanism, Not Just Claim
+**Status:** Open — sharpens ISSUE-12
+**Source:** External review #2
+
+Current §5d says the semantic layer is "the substrate that makes AI trustworthy on enterprise data." Two reviewers flag this as vague without a mechanism.
+
+Stronger formulation: *Semantic grounding enables LLMs to navigate meaning topology rather than hallucinate joins.* The distinction: without a semantic layer, an LLM choosing between tables relies on column name similarity and training priors. With one, it navigates typed relationships with provenance — the same structure a human expert uses, made machine-traversable.
+
+This is still §5 territory (feasibility), not a central claim. But if we invoke AI at all, the mechanism must be specific enough to survive scrutiny. Either develop the pattern concretely or position AI as a *beneficiary* of semantic infrastructure, not a driver.
+
+**Relates to:** ISSUE-12 (unchanged — still open)
+
+---
+
 ## Technical Gaps
 
 ### ISSUE-11: Progressive Refinement UX
@@ -352,6 +400,26 @@ Route C (Use-Case-First) is presented with favoritism. This is now an explicit, 
 Routes A and B have a known, well-documented failure mode: they produce comprehensive artifacts that nobody uses. Route C's failure modes (islands, champion dependency) are *operational* problems with known mitigations (reconciliation cadence, documentation standards). Route A/B's failure mode (unused artifacts) is a *adoption* problem that's harder to fix after the fact. We favor the strategy whose failures are more recoverable.
 
 The paper should present this as: "We argue for Route C in the general case, for reasons we'll make explicit. Other starting points are appropriate under specific conditions."
+
+---
+
+## Narrative Structure
+
+### ISSUE-19: Section Order — Theory After Diagnosis, Not Before
+**Status:** RESOLVED
+**Source:** External review + internal discussion
+
+Current order: §1 (Pain) → §2 (Theory of meaning) → §3 (Structured gap) → §4 (Discovery)
+
+Proposed reorder: §1 (Pain) → §3 (Diagnosis: here's why you're in pain) → §2 (Underlying cause: the nature of meaning) → §4 (How discovery should feel)
+
+**Rationale:** Pedagogical. People follow stories; they resist theory. The current order breaks the narrative after §1 to deliver the densest section (four philosophical traditions). The reorder keeps the reader inside the analyst's experience through the diagnosis (§3: the gap is structured, the question evolves, silent incompleteness), then introduces theory as the *explanation* for the diagnosed problem — not as a prerequisite.
+
+The theory becomes medicine the reader wants because they've just seen the disease. §2 answers "why is the gap structured this way?" instead of appearing before the reader knows the gap exists.
+
+**Risk:** §3 currently references concepts from §2 (e.g., "irreducible levels of meaning"). The reorder requires §3 to be self-sufficient on first read, with §2 providing formal grounding afterward. This is achievable — §3's layer characterization (intent → concept → logical → physical) is intuitive without Frege.
+
+**Decision needed:** Confirm reorder before drafting begins, since it affects the drafting sequence (currently §1 → §3 → §5 → §2).
 
 ---
 
