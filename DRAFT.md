@@ -248,6 +248,22 @@ To make this concrete using the interpretation function derived in §3: the Risk
 
 Each evaluation of the function produces an *interpretation binding* — a first-class object in the semantic layer that asserts: this agent, viewing this asset in this context, understands it as realizing this concept. The binding carries its own metadata: provenance (who created it and when), confidence (asserted vs. inferred vs. contested), and validity scope (does it hold enterprise-wide or only within a business unit). Because bindings are explicit and queryable, the system can answer questions that no current tool addresses: which assets realize a given concept, and for whom? Where do two agents' interpretations of the same asset diverge? If an asset changes, which interpretations are affected? The lens is what current systems lack: not the data, not the metadata, but the interpretation relation that connects them — and makes that connection navigable, auditable, and contestable. (§7 formalizes the domains and invariants.)
 
+### The identity prerequisite
+
+The semantic topology described in this paper assumes that entities within each domain can be reliably identified. When we write $A$ (agents), $S$ (assets), $C$ (concepts), we treat these as well-defined sets with decidable membership. This is a significant assumption, and in practice, establishing it is often as challenging as the semantic layer itself.
+
+**Agent identity** requires organizational hierarchy to be represented with enough fidelity that "Risk" and "Market Risk" can be distinguished when their interpretations diverge, and unified when they should be treated as a single perspective. Enterprise org charts are notoriously fluid.
+
+**Asset identity** is partially addressed by data lineage systems — if table A is derived from table B, the lineage graph establishes a relationship that aids identification. But cross-system asset identity — when is the "customer" table in the CRM the same logical entity as the "account holder" table in the ledger? — remains a challenge, especially in federated environments where no single authority controls the namespace.
+
+**Entity identity** — the hardest case — is the subject of significant standardization effort. Legal Entity Identifiers (LEI) provide global unique identification for legal persons in financial services [@gleif]. Securities have ISINs (International Securities Identification Number) and CUSIPs. Master Data Management (MDM) frameworks attempt to resolve customer identity across systems. Yet adoption remains incomplete, and even where standards exist, the mapping from local identifiers to global identifiers is often missing or stale.
+
+Identity resolution is itself a semantic challenge — determining that two representations refer to the same entity often requires understanding *what role that entity plays in a given context*. "Goldman Sachs Group, Inc." as counterparty in a derivative trade is the same legal entity as "Goldman Sachs" as issuer of a bond, but recognizing this equivalence requires reasoning about roles, not just string matching on names. Seen this way, identity is not merely a property-matching problem ("do these records share an LEI?") but a *relational* problem: two representations identify the same entity when they participate in compatible roles across contexts.
+
+The semantic layer depends on identity resolution but does not provide it. This paper treats the sets $A$, $S$, and $C$ as given, with element identity well-defined. In practice, constructing these sets — especially $S$ in a federated environment with thousands of tables, files, and APIs — is itself a substantial semantic undertaking. The meaning stack requires entity resolution as a foundation. It is not a substitute for it.
+
+Appendix B.5 provides a formal treatment showing how identity could be integrated into the TMS framework through role-based reasoning, without claiming that TMS solves the identity problem itself.
+
 ### What kind of challenge is this?
 
 The meaning stack is primarily a systems integration challenge. The core components exist; the open question is whether they can be composed into a coherent whole and whether adoption follows. This places it in the same category as building a modern data platform, or a city transit system. Trains exist. Tracks exist. Signaling exists. The hard part is making them work together, keeping them maintained, and getting people to ride.
@@ -349,6 +365,9 @@ Each binding $b \in B$ carries metadata:
 - $\texttt{provenance}(b)$: who created it, when, and on what authority.
 - $\texttt{confidence}(b) \in \{\texttt{asserted}, \texttt{inferred}, \texttt{contested}\}$: the epistemic status.
 - $\texttt{scope}(b)$: the organizational boundary within which $b$ is valid.
+- $\texttt{valid\_from}(b)$, $\texttt{valid\_to}(b)$: temporal validity bounds (optional, defaults to unbounded). When interpretation validity changes over time — for instance, when business logic changes or cost allocation models are rebuilt — bindings carry explicit time bounds indicating the period during which the interpretation holds.[^temporal-evidence]
+
+[^temporal-evidence]: Evidence about when interpretation validity changed can be harvested from usage patterns. If a context graph shows that analysts stopped querying table T through concept C after date D, that is evidence that $\texttt{valid\_to}$ should be set to D. The complementary relationship: context graphs provide retrospective evidence; temporal bindings provide prospective semantics. Both are needed.
 
 ### The abstraction order
 
@@ -677,13 +696,14 @@ $b = (a, s, c, x, m)$
 
 where $a \in A$, $s \in S$, $c \in C$, $x \in X$, and $m$ is a metadata record:
 
-$m = (\texttt{provenance}, \texttt{confidence}, \texttt{scope}, \texttt{timestamp}, \texttt{supersedes})$
+$m = (\texttt{provenance}, \texttt{confidence}, \texttt{scope}, \texttt{timestamp}, \texttt{supersedes}, \texttt{valid\_from}, \texttt{valid\_to})$
 
 - $\texttt{provenance}$: the authority and evidence for the binding.
 - $\texttt{confidence} \in \{\texttt{asserted}, \texttt{inferred}, \texttt{contested}\}$: asserted bindings are created by authorized agents; inferred bindings are derived by automated processes; contested bindings are asserted bindings that another agent has challenged.
 - $\texttt{scope}$: the organizational boundary within which $b$ is valid (a domain, a business unit, an enterprise).
 - $\texttt{timestamp}$: when the binding was created or last affirmed.
 - $\texttt{supersedes}$: an optional pointer to a previous binding that this one replaces, providing a change history.
+- $\texttt{valid\_from}, \texttt{valid\_to}$: temporal validity bounds (optional, both default to unbounded). Bindings may be temporally scoped when interpretation validity changes. For example, a cost allocation model rebuilt in Q3 2024 produces bindings with $\texttt{valid\_to} = \texttt{2024-09-30}$ for the old model and $\texttt{valid\_from} = \texttt{2024-10-01}$ for the new. Bitemporal extension (assertion time vs. validity time) is straightforward but not formalized here.
 
 ### B.2. The Interpretation Function — Partiality and Composition
 
@@ -734,5 +754,90 @@ The formal model presented here is deliberately lightweight. Its relationship to
 **Property graphs.** The binding $(a, s, c, x, m)$ is naturally represented as a hyperedge in a property graph connecting four nodes (agent, asset, concept, context) with metadata on the edge. Property graphs support this directly and efficiently, which is one reason graph databases are natural implementation substrates for the semantic topology.
 
 **Channel theory** [@barwise1997]. The interpretation function can be viewed as a family of infomorphisms parameterized by context. For a fixed context $x$, the function $\texttt{interprets}(\cdot, \cdot, \cdot, x)$ defines a channel between the asset classification and the concept classification, mediated by the agent's type system. The formal model presented here does not require the full machinery of channel theory but is *compatible* with it: any implementation that satisfies P1–P6 can be shown to support the constraint-preservation properties that channel theory requires for information flow.
+
+### B.5. Identity and Role-Based Resolution
+
+Section 5 noted that the semantic topology assumes entity identity is given — that when we write $A$ (agents), $S$ (assets), $C$ (concepts), these sets have well-defined membership. In practice, establishing identity is often as hard as establishing semantics. This appendix shows how identity resolution *could* be formalized within the TMS framework, without claiming that TMS solves it.
+
+#### Identity as Perspectival Relation
+
+Identity in enterprise data is rarely absolute. Two representations may be "the same" for one purpose and "different" for another. "Goldman Sachs Group, Inc." as counterparty in a derivative trade and "Goldman Sachs" as issuer of a corporate bond refer to the same legal entity — but "Goldman Sachs" the investment bank and "Goldman Sachs" the asset manager are organizationally distinct for regulatory capital purposes.
+
+This suggests that identity, like interpretation, should be parameterized by agent and context. We can extend the formal model with an identity function:
+
+$\texttt{identifies}: A \times E \times E \times X \rightharpoonup B_{\text{identity}}$
+
+where $E$ is a set of entity anchors (the underlying things that representations denote), and the function returns an identity binding when defined. The function is partial — not all pairs of entities have established identity relationships, and some identity questions remain unresolved.
+
+#### Role-Based Identity
+
+A more structured approach treats identity as *role-participation*. Two representations identify the same entity when they both participate in compatible roles within a relational structure.
+
+Formally, introduce a set $R$ of roles and a ternary relation $\texttt{plays} \subseteq E \times R \times X$ indicating that entity $e$ plays role $r$ in context $x$. An asset $s \in S$ *realizes* a role when it carries information about entities playing that role:
+
+$\texttt{realizes}: S \times R \times X \rightharpoonup \mathcal{P}(E)$
+
+returning the set of entity anchors that the asset represents in the given role and context.
+
+Two representations $s_1, s_2 \in S$ refer to the same entity when:
+
+$\exists\, e \in E,\, r_1, r_2 \in R,\, x \in X: e \in \texttt{realizes}(s_1, r_1, x) \cap \texttt{realizes}(s_2, r_2, x) \wedge \texttt{compatible}(r_1, r_2, x)$
+
+where $\texttt{compatible}(r_1, r_2, x)$ is a predicate stating that roles $r_1$ and $r_2$ admit the same entity anchor in context $x$. For example, $\texttt{Counterparty}$ and $\texttt{Issuer}$ are compatible roles for a legal entity in the context of derivative trade processing, but $\texttt{LegalEntity}$ and $\texttt{NaturalPerson}$ are not compatible — a representation cannot simultaneously be both.
+
+#### Relation to External Standards
+
+External identity systems (LEI for legal entities, ISIN/CUSIP for securities) provide authoritative anchors. In the role-based framework, these appear as distinguished roles with global scope:
+
+$\texttt{plays}(e, \texttt{LEI\_Holder}, \texttt{global}) \wedge \texttt{realizes}(s, \texttt{LEI\_Holder}, x) = \{e\}$
+
+asserts that asset $s$ carries an LEI that uniquely identifies legal entity $e$. The global context indicates this identification holds universally, not just within a local domain.
+
+Master Data Management (MDM) systems similarly provide entity resolution functions. An MDM golden record is, in this framework, an asset that realizes multiple roles simultaneously and is designated as authoritative:
+
+$\forall\, r \in R_{\text{entity}}: \texttt{realizes}(s_{\text{golden}}, r, x_{\text{enterprise}}) \supseteq \bigcup_{s \in S_{\text{source}}} \texttt{realizes}(s, r, x_{\text{enterprise}})$
+
+The golden record aggregates all entity anchors that the source systems associate with a given role, resolving duplicates and conflicts according to MDM business rules.
+
+#### Identity Bindings as First-Class Objects
+
+Following the pattern of interpretation bindings, identity assertions can be reified as first-class objects:
+
+$\texttt{identity\_binding} = (a, e_1, e_2, x, \texttt{confidence}, \texttt{evidence})$
+
+where agent $a$ asserts (with confidence and evidence) that $e_1$ and $e_2$ should be treated as the same entity in context $x$. These bindings carry the same metadata structure as interpretation bindings: provenance, timestamp, scope, supersession pointers.
+
+Identity bindings compose transitively (with confidence degradation) and support conflict detection: if two agents assert incompatible identities for the same pair, the system surfaces the conflict for resolution rather than silently choosing one.
+
+#### Scaling to Data Spaces: Perspectival Isomorphism
+
+The role-based identity approach extends beyond enterprise boundaries to federated data space architectures, where no central authority can enforce global identifiers.
+
+The inadequacy of `owl:sameAs` becomes acute in data spaces. The assertion is binary, transitive, and context-blind: once two individuals are declared `sameAs`, all their properties merge globally. In a data space with multiple autonomous ontologies, this creates semantic meltdown. If Ontology A classifies `Entity_1` as "Retail Customer" and Ontology B classifies `Entity_2` as "Corporate Subsidiary," a `sameAs` link forces the entity to be both simultaneously — potentially violating local domain constraints. Two securities might be "the same" for risk aggregation (shared issuer) but "different" for tax reporting (different jurisdictions). The `owl:sameAs` predicate cannot distinguish these cases.
+
+The role-based approach treats identity as **functional equivalence under constraints** rather than global equality. Two individuals $i_1$ and $i_2$ from different ontologies are role-equivalent when there exists a structure-preserving mapping $\phi$ that respects the constraints of the relevant context:
+
+$i_1 \equiv_{R,x} i_2 \iff \exists\, \phi: \text{roles}(i_1, x) \to \text{roles}(i_2, x) \text{ preserving relevant constraints}$
+
+This is **perspectival isomorphism** — not equality but homomorphism. It allows data space participants to say: "We don't require these entities to be globally identical; we require them to behave equivalently for this specific calculation."
+
+In a data space, an entity doesn't "have" a global identity. It occupies a position in a conceptual space, playing different roles in different contexts. Identity becomes an evaluated functional state, not a static assertion:
+
+- **Traditional:** $A = B$ (global unification, property inheritance forced)
+- **Data Space:** $A \equiv B$ under role $R$ in context $X$ (constraint-gated equivalence, evaluated dynamically)
+
+This is the pattern TypeDB's hyper-relational model implements through "anchor entities" that play reference roles without carrying properties themselves. But the principle is technology-neutral: any system that can evaluate role-based constraints at query time supports it. Property graphs with attributed edges, RDF-star with statement-level metadata, and materialized views with context filters all provide implementation paths.
+
+The data space invariant is that local autonomy (each ontology evolves independently) composes with global interoperability (shared meaning at role boundaries) without requiring centralized coordination. The thin global sketch defines the role interfaces; domains map their local entities to those roles; queries evaluate equivalence dynamically based on which roles matter for the task.
+
+This is what makes the meaning stack architecture **federation-native** rather than federation-adapted. The multi-perspective, role-based design wasn't chosen for elegance — it's the minimal structure that works across organizational and jurisdictional boundaries where no central authority exists.
+
+#### Scope and Limitations
+
+This formalization shows that identity resolution is *structurally compatible* with the TMS framework — it extends the same parameterization-by-perspective pattern to a different problem. But it does not claim that TMS *provides* identity resolution. Constructing the $\texttt{plays}$ and $\texttt{realizes}$ relations requires domain-specific logic, reference data from external standards, and often sophisticated probabilistic matching.
+
+The contribution here is architectural: systems that provide identity resolution (LEI registries, MDM platforms, entity resolution services) can be integrated into the semantic topology by representing their outputs as identity bindings with explicit agent, context, and confidence metadata. The semantic layer then reasons *over* these bindings — navigating from "customer" concept to the various customer identifiers across systems, detecting when two domains use different resolution rules, and tracing impact when entity mappings change.
+
+Identity is a prerequisite for semantics, not a component of it. But making identity assertions explicit, parameterized, and auditable — giving them the same first-class status as interpretation bindings — is what allows the semantic and identity layers to compose rather than conflict.
 
 <!-- pandoc generates the References section automatically from references.bib -->
