@@ -414,7 +414,91 @@ Assessment:
 
 ---
 
-## 3. Comparative Matrix
+## 3. Bridging Knowledge to SQL: The Identity Anchor Pattern
+
+This section formalizes the strategy for bridging the Knowledge Layer (TBox) in a graph environment to a Physical Layer (ABox) in SQL, specifically addressing the identity resolution problem ("Goldman Sachs" vs. "GS-Corp") without hard-coding join logic.
+
+**Objective:** Demonstrate how to navigate from high-level concepts to physical SQL data when the ABox is not stored in the graph. This pattern replaces "programmed joins" with **declarative semantic resolution**.
+
+### 3.1 The "Identity Anchor" Pattern
+
+To unify disparate spellings across SQL tables without a monolithic MDM database, we introduce a **Conceptual Anchor** in the TBox. This anchor acts as the "semantic magnet" that groups local variants.
+
+* **Concept Anchor:** An abstract entity in the Knowledge Layer representing the "Real World Object."
+* **Identity Resolution Relation:** A mapping that connects a specific string found in a SQL column to the Anchor.
+* **Generic Rule:** A logic statement that declares two assets are equivalent if they resolve to the same anchor.
+
+### 3.2 Implementation by Technology
+
+#### Strategy A: TypeDB (Declarative Logic)
+
+TypeDB uses **Inference Rules** to automate the unification. You do not write the join; you declare the relationship.
+
+**The Mapping Query:**
+
+```typeql
+match
+  $e isa identity-anchor, has name "Goldman Sachs";
+  $res (mapping-target: $e, local-variant: $variant) isa identity-resolution;
+  $b (concept-used: $concept, asset-interpreted: $col) isa interpretation-binding;
+  (parent-table: $tab, child-column: $col) isa column-membership;
+get $variant, $tab, $col;
+```
+
+* **Result:** The application receives a map: `{ "GS-Corp": "CRM_TABLE.CUST_NAME", "Goldman Sachs": "LEDGER.ENTITY" }`.
+* **Why it works:** The system uses a **Generic Rule** to realize that since both physical columns point to the same anchor, they are functionally the same thing in this context.
+
+#### Strategy B: Neo4j (Reified Navigational Pattern)
+
+In Neo4j, you must navigate the path explicitly. It is less "intelligent" (no native inference rules) but highly visual.
+
+**The Pattern:**
+`(:Asset)-[:PROVIDES_ID]->(:Variant)-[:MAPS_TO]->(:Anchor)`
+
+**The Query:**
+
+```cypher
+MATCH (e:Anchor {name: 'Goldman Sachs'})<-[:MAPS_TO]-(v:Variant)<-[:PROVIDES_ID]-(col:Asset)
+MATCH (col)<-[:CONTAINS]-(tab:Table)
+RETURN v.value, tab.name, col.name
+```
+
+* **Tedium Factor:** Low for simple paths, but **increases** if you have complex hierarchies. You have to manually account for every hop in the graph. If you add a "Parent Company" layer, you must rewrite the Cypher query.
+
+#### Strategy C: RDF-star (Asymmetric Metadata)
+
+RDF-star allows you to annotate the mapping with context, which is useful for **Perspectival Identity**.
+
+**The Pattern:**
+`<< :Asset tms:identifies :Anchor >> tms:variant "GS-Corp" ; tms:context :Risk .`
+
+**The Query:**
+
+```sparql
+SELECT ?variant ?table ?column
+WHERE {
+  << ?col tms:identifies :GoldmanSachsAnchor >> tms:variant ?variant .
+  ?tab tms:hasColumn ?col .
+}
+```
+
+* **Tedium Factor:** **High.** While the query is short, the **Setup Verbosity** is significant. Because RDF is binary, you cannot easily say "This asset identifies this anchor *using this specific string*." You end up with a "spaghetti" of nested triples or named graphs to keep the "Goldman" string attached to the right mapping.
+
+### 3.3 Comparative Summary
+
+| Feature | TypeDB | Neo4j | RDF / RDF-star |
+| --- | --- | --- | --- |
+| **Logic** | **Inferred.** Rules handle the "Join." | **Navigational.** You draw the path. | **Fragmented.** Requires triple-shattering. |
+| **Identity** | Role-based (P7). | Property-based. | Predicate-based. |
+| **Tedium** | Low (Generic Rules). | Medium (Manual Hops). | High (Reification overhead). |
+
+### 3.4 Engineering Conclusion
+
+To demonstrate **intelligence over scale**, **TypeDB** is the superior choice. It allows you to declare the "Identity Anchor" logic once. The system then dynamically informs your application how to query the SQL ABox, regardless of naming drift or schema changes.
+
+---
+
+## 4. Comparative Matrix
 
 | Criterion | TypeDB | Neo4j | GraphDB (RDF) | RDF-star |
 |---|---|---|---|---|
@@ -428,7 +512,7 @@ Assessment:
 
 ---
 
-## 4. Where the Complexity Actually Sits
+## 5. Where the Complexity Actually Sits
 
 For TMS, complexity is usually not query character count.
 
@@ -448,7 +532,7 @@ Bottom line: SPARQL can be concise for core read queries. The heavier RDF cost a
 
 ---
 
-## 5. Engineering Recommendations
+## 6. Engineering Recommendations
 
 1. Choose TypeDB when role-native semantics and perspectival rigor dominate.
 2. Choose Neo4j when delivery speed, operations, and ecosystem breadth dominate.
@@ -463,15 +547,10 @@ Practical rollout path:
 
 ---
 
-## 6. Next Steps
+## 7. Next Steps
 
 1. Build a benchmark suite for 10K, 100K, 1M, and 10M bindings.
 2. Measure the four canonical queries under warm and cold cache.
 3. Track write amplification for supersession and temporal updates.
 4. Compare operational overhead for schema evolution and constraint enforcement.
 5. Add federated scenarios and cross-domain identity reconciliation tests.
-
----
-
-**Last updated:** 2026-02-08
-**Related:** `DRAFT.md` Section 7 (Formal Model), Section B.5 (Identity and Roles)
