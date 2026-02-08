@@ -3,13 +3,13 @@ title: "The Meaning Stack"
 subtitle: "Toward a Semantic Topology of Enterprise Data"
 author: Matthias Autrata
 date: 2026-02-07
-version: 0.1
+version: 0.2
 bibliography: references.bib
 csl: chicago-author-date.csl
 reference-section-title: References
 ---
 
-**DRAFT v0.1 — Working Document**
+**DRAFT v0.2 — Working Document**
 
 ---
 
@@ -17,7 +17,7 @@ reference-section-title: References
 
 Enterprise data professionals routinely spend more than half their time not on analysis but on finding, interpreting, and reconciling data. This paper argues that the root cause is not a tooling gap but a meaning gap: a structured distance between human intent and the data that could answer it, spanning four distinct levels — intent, domain concepts, logical models, and physical assets. We show that this distance has properties that current tools (catalogs, glossaries, master data management) do not address: the analyst's question evolves through contact with data, meaning is irreducibly multi-level and perspectival, and the most consequential failures are silently incomplete results rather than visible errors.
 
-Drawing on model-theoretic semantics, semiotics, structural linguistics, and pragmatic philosophy, we derive a composite definition of enterprise semantics and identify six architectural properties any solution must satisfy: multi-level reasoning independence, bidirectional traceability, multiple valid perspectives, monotonicity under extension, audit evidence as byproduct, and federated evolution. We survey existing components — knowledge graphs, vocabulary standards, schema-driven code generation, vector similarity, large language models — and argue that the challenge is systems integration, not fundamental research. We propose three implementation routes, analyze their failure modes, and argue that all converge on the same steady state: a thin global semantic sketch with federated domain-level implementation underneath. The resulting architecture, which we call a *semantic topology*, is the substrate that makes enterprise data navigable by humans and trustworthy for AI.
+Drawing on six intellectual traditions — model-theoretic semantics, semiotics, structural linguistics, pragmatic philosophy, conceptual space theory, and information flow theory — we derive a minimal formal model: a four-parameter interpretation function `interprets(agent, asset, concept, context)` whose structure no tradition allows you to omit. We identify six architectural properties any solution must satisfy — multi-level reasoning independence, bidirectional traceability, multiple valid perspectives, monotonicity under extension, audit evidence as byproduct, and federated evolution — and restate them as testable invariants. We survey existing components — knowledge graphs, vocabulary standards, schema-driven code generation, vector similarity, large language models — and argue that the challenge is systems integration, not fundamental research. We propose three implementation routes, analyze their failure modes, and argue that all converge on the same steady state: a thin global semantic sketch with federated domain-level implementation underneath. The resulting architecture, which we call a *semantic topology*, is the substrate that makes enterprise data navigable by humans and trustworthy for AI.
 
 ---
 
@@ -131,35 +131,54 @@ Any system that forces a single canonical interpretation — "this table means X
 
 This requirement is not new. It has been a known property of meaning for over 130 years.
 
-### Four traditions, one convergence
+### Six traditions, one function
 
-The claims above — that meaning is relational, multi-level, contextual, and perspectival — are not novel assertions. They are well-established conclusions from four independent intellectual traditions, each of which directly prescribes an architectural requirement.
+The claims above — that meaning is relational, multi-level, contextual, and perspectival — are not novel assertions. They are well-established conclusions from independent intellectual traditions spanning formal logic, linguistics, philosophy, cognitive science, and information theory. Each tradition contributes a specific, non-redundant architectural requirement. Taken together, they do not merely *motivate* the need for a semantic layer — they *derive* its minimal formal structure.
 
-**Model-theoretic semantics** [@tarski1933; @montague1970] defines meaning as a mapping from symbols to a domain of interpretation. The critical insight: two systems with the same symbols but different interpretation functions have *different semantics*. Apply this to enterprise data: the same table, interpreted by the risk function and the finance function, means different things — not because someone made a mistake, but because the interpretation function differs. Any system that does not explicitly represent the interpretation function cannot model this.
+**Model-theoretic semantics** [@tarski1933; @montague1970] defines meaning as a mapping from symbols to a domain of interpretation: a model $\mathcal{M} = (D, I)$ where $D$ is the domain and $I$ is the interpretation function that assigns denotations to symbols. The critical insight: two systems with the same symbols but different interpretation functions have *different semantics*. Apply this to enterprise data: the same table, interpreted by the risk function and the finance function, means different things — not because someone made a mistake, but because the interpretation function differs. **Contribution to the function:** meaning requires an explicit interpretation function $I$. Any system that does not represent $I$ cannot distinguish different valid readings of the same data.
 
-**The semiotic tradition** [@ogden1923] holds that the connection between a symbol and the thing it refers to is indirect — it passes through a concept held by an interpreter. There is no direct link between the column name `CUST_ADDR_1` and a customer's postal address. The link exists only through someone's understanding of what that column represents. The concept layer is not optional. It is epistemically necessary.
+**The semiotic tradition** [@ogden1923] holds that the connection between a symbol and the thing it refers to is indirect — it passes through a concept held by an interpreter. There is no direct link between the column name `CUST_ADDR_1` and a customer's postal address. The link exists only through someone's understanding of what that column represents. **Contribution to the function:** the concept is a mandatory intermediate — a first-class parameter, not an optional annotation. The concept layer is epistemically necessary.
 
 <!-- FIGURE 3: The semiotic triangle applied to enterprise data. Three vertices: Symbol (column: CUST_ADDR_1), Concept ("customer's postal address"), Referent (the actual address in the real world). Solid lines between Symbol↔Concept and Concept↔Referent. Dashed line between Symbol↔Referent with a cross through it: no direct link. The triangle makes the argument visual: without the concept vertex, the symbol is meaningless. -->
 
 <!-- FIGURE 4: Frege's sense/reference applied to enterprise data. One physical table ("transactions") at bottom center. Three interpretation arrows diverging upward to three different senses: "revenue" (Finance lens), "customer behavior" (Marketing lens), "exposure" (Risk lens). Same referent, different senses. Visually: a fan from one node to three, each arrow labeled with the interpreting function/perspective. This is the core multi-perspective requirement in one image. -->
 
-**Structural linguistics** [@saussure1916; @frege1892] establishes that meaning arises from difference and relationship within a system. "Customer" means what it means because it is *not* "prospect," *not* "supplier," *not* "employee." A taxonomy is not a filing cabinet. It is a meaning-generating structure — the relationships between concepts are what give individual concepts their meaning. Frege's distinction between sense and reference [-@frege1892] is precisely our multi-perspective requirement: the same reference (a data table), different senses (how different business functions interpret it).
+**Structural linguistics** [@saussure1916; @frege1892] establishes that meaning arises from difference and relationship within a system. "Customer" means what it means because it is *not* "prospect," *not* "supplier," *not* "employee." A taxonomy is not a filing cabinet. It is a meaning-generating structure — the relationships between concepts are what give individual concepts their meaning. Frege's distinction between sense and reference [-@frege1892] is precisely our multi-perspective requirement: the same reference (a data table), different senses (how different business functions interpret it). **Contribution to the function:** concepts form a relational structure (a graph), not a flat list. Isolated concepts are labels, not abstractions.
 
-**Pragmatic philosophy** [@wittgenstein1953] holds that meaning is constituted by use. How people actually use a concept contributes to what it means. This justifies a design requirement: the semantic layer must learn from usage patterns. If analysts consistently navigate from "customer" to "household" to "relationship value," that pattern is evidence about meaning — evidence the system should capture and feed back into its model.
+**Pragmatic philosophy** [@wittgenstein1953] holds that meaning is constituted by use. How people actually use a concept contributes to what it means. If analysts consistently navigate from "customer" to "household" to "relationship value," that pattern is evidence about meaning — evidence the system should capture and feed back into its model. **Contribution to the function:** interpretation is situated — it requires a context parameter that captures who is interpreting, for what purpose.
 
-These four traditions converge on a composite definition:
+**Conceptual space theory** [@gardenfors2000; @gardenfors2014] provides a geometric account of how concepts organize into similarity structures. Gärdenfors argues that concepts are not arbitrary symbols but convex regions in quality-dimension spaces — and that meaning arises from proximity and betweenness within these spaces. For enterprise semantics, this provides a theoretical basis for the lateral discovery described in §4: navigating from "pricing" to "geographic segmentation" works because these concepts are geometrically *near* in the relevant quality dimensions, even though they have no direct taxonomic link. **Contribution to the function:** the concept graph has metric structure, not just logical structure. Similarity and adjacency are first-class properties.
 
-> *Semantics is the structured relationship between symbols (data artifacts), the concepts they represent (domain understanding), and the real-world entities they refer to — as interpreted by specific agents for specific purposes.*
+**Information flow theory** [@barwise1997] formalizes how information moves across distributed systems through *channels* — structured connections between classifications (type systems) held by different agents. Barwise and Seligman's central insight is that information flow is always *relative to an analysis*: the same data carries different information depending on the regularities (constraints) the interpreter brings. This is the multi-perspective requirement given a mathematical foundation: interpretations are not just different opinions but different valid analyses of the same tokens through different classification systems. **Contribution to the function:** interpretation is agent-relative and channel-mediated. The interpreter is not an annotation on the result — it is a parameter of the function.
 
-For readers who want the precise formulation: semantics is the context-parameterized interpretation relation between representations and what they denote, sufficient to support valid inference. If your semantic layer does not let you reason correctly, it is not doing semantics. It is labeling.
+Recent work in ontological foundations confirms and sharpens this convergence. Guarino, Guizzardi, and Mylopoulos [-@guarino2020] argue that conceptual models are necessarily grounded in ontological commitments — and that making these commitments explicit through foundational ontologies is a prerequisite for semantic interoperability, not an optional refinement. The Unified Foundational Ontology (UFO) [@guizzardi2022ufo] provides a formal micro-theory infrastructure for exactly the kind of multi-perspective, multi-level modeling this paper requires: types, roles, relational properties, and the distinction between intrinsic and relational qualities are all first-class citizens. Guizzardi's argument [-@guizzardi2020fair] that semantic interoperability is impossible without both ontologies (as meaning contracts) and Ontology (as the discipline that grounds them) is, in essence, our claim stated from the ontological engineering side: without explicit interpretation structure, data integration is syntactic coincidence.
 
-This definition is not decorative. Each of its components prescribes a concrete architectural requirement: the concept layer is mandatory (semiotic triangle), multiple interpretation functions must coexist (model theory and Frege), taxonomies must be treated as meaning-generating structures (Saussure), and usage must feed back into the model (Wittgenstein). Any architecture that omits any of these is, by this definition, semantically incomplete.
+These six traditions converge not merely on a shared *definition* but on a shared *function signature*. Each tradition contributes a parameter that the others do not:
+
+| Tradition | Contribution | Parameter |
+|---|---|---|
+| Model-theoretic semantics | Meaning requires an interpretation function | The function itself |
+| Semiotics | Concepts are mandatory intermediates | **concept** |
+| Structural linguistics | Concepts form a relational structure | The concept graph |
+| Pragmatic philosophy | Interpretation is situated | **context** |
+| Conceptual space theory | Concepts have metric structure | Similarity relations |
+| Information flow theory | Interpretation is agent-relative | **agent** |
+
+The minimal formalization satisfying all six requirements simultaneously is a four-parameter function:
+
+> `interprets(agent, asset, concept, context) → binding`
+
+where **agent** is the interpreting entity (a role, team, or system), **asset** is the data artifact being interpreted, **concept** is the domain abstraction through which interpretation passes, and **context** is the usage situation that selects which regularities apply. The function is not a design choice. It is the *minimal* structure that no tradition allows you to omit.
+
+For readers who want a more compact statement: semantics is the context-parameterized interpretation relation between representations and what they denote, sufficient to support valid inference. If your semantic layer does not let you reason correctly, it is not doing semantics. It is labeling.
+
+Any architecture that omits any of these parameters is, by this analysis, semantically incomplete: drop the agent and you cannot model multiple valid perspectives; drop the concept and you have metadata, not semantics; drop the context and you cannot distinguish regulatory reporting from campaign analysis; drop the relational structure and your concepts are tags, not abstractions.
 
 We call the study of how these properties of meaning are preserved or lost as data moves between representations, contexts, and levels of abstraction *semantic topology*. The term is not purely metaphorical. If the structure of meaning is a typed graph with partial ordering and cross-cutting perspectives — not a linear stack — then the central question is which properties of meaning are invariant under transformation across this structure. That question is topological in character, even if a full formalization (spaces, continuity, homeomorphisms) remains future work. The accessible name is on the cover: the meaning stack. The precise name is semantic topology. Even the initials practice the principle — TMS reads as *The Meaning Stack* or *Topology Meets Semantics*, two valid interpretations of the same symbol, each accurate from a different perspective. Which is, of course, exactly the point.
 
 ---
 
-## 4. The Fractal of Discovery
+## 4. The Fractal Nature of Discovery
 
 Return to the analyst. She has clarified her question, identified the concepts she needs, and begun tracing them to data. What she finds is not a map. It is a territory that reveals more territory with every step.
 
@@ -191,7 +210,7 @@ This is the interaction pattern the paper calls progressive refinement: structur
 
 ## 5. Is This Even Possible?
 
-A reasonable reader, at this point, might suspect that what has been described is a beautiful theory with no practical path to implementation. This section argues otherwise — honestly, with attention to what is proven, what is not, and where the real risks lie.
+A reasonable reader, at this point, might suspect that what has been described is a beautiful theory with no practical path to implementation. This section argues otherwise — with attention to what is proven, what is not, and where the real risks lie.
 
 ### The components exist
 
@@ -219,11 +238,15 @@ The progressive refinement pattern described in this paper — where navigating 
 
 The integrated loop from intent through concepts to logical models to physical schema, with bidirectional traceability across all levels, does not exist as a product. The components exist. The integration does not.
 
-And there is one gap that cuts deeper than integration. Most tools assume a single canonical meaning per data asset. The multi-perspective requirement — that the same asset participates in multiple valid interpretations simultaneously — is poorly supported. This is not a bug in current tools. It reflects a genuine limitation in the most widely used knowledge representation standard. RDF [@w3c2014rdf], the foundation of most linked data and knowledge graph implementations, is optimized for assertions: "X is true." Modeling interpretations — "X means Y to agent Z in context C" — is possible but requires encoding perspective as a meta-layer bolted onto a framework designed for flat assertion. Named graphs, RDF-star [@w3c2023rdfstar], reification, property graphs, and type-theoretic databases [@typedb] can all represent contextual meaning, but they do so awkwardly: each trades off verbosity, query complexity, tooling support, or inferential power. These are workarounds for a framework whose native grain runs in a different direction, not first-class support for the multi-perspective requirement.
+And there is one gap that cuts deeper than integration. Most tools assume a single canonical meaning per data asset. The multi-perspective requirement — that the same asset participates in multiple valid interpretations simultaneously — is poorly supported. This is not a bug in current tools. It reflects a genuine limitation in the most widely used knowledge representation standard. RDF [@w3c2014rdf], the foundation of most linked data and knowledge graph implementations, is optimized for assertions: "X is true." Modeling interpretations — "X means Y to agent Z in context C" — is possible but requires encoding perspective as a meta-layer bolted onto a framework designed for flat assertion. Named graphs, RDF-star [@w3c2023rdfstar], reification, and property graphs can all represent contextual meaning, but they do so awkwardly: each trades off verbosity, query complexity, tooling support, or inferential power. These are workarounds for a framework whose native grain runs in a different direction.
+
+The limitation may be deeper than RDF. Figay [-@figay2025] argues from systems theory that Description Logic's decidability guarantee forces all OWL-based formalisms to flatten recursive, context-dependent structure into first-order triples — a structural incompatibility with any domain where entities are simultaneously wholes and parts whose meaning depends on observation scale. His argument arrives from a different starting point (Koestler's holarchies and the expressiveness–decidability tradeoff in formal logic) but converges on the same conclusion: flat assertion cannot faithfully represent perspectival, multi-level semantics. Alternative approaches exist — type-theoretic databases [@typedb], category-theoretic formalisms, context-aware logics — but whether any current system provides first-class support for the multi-perspective requirement remains an open question.
 
 This paper does not claim the problem is solved. It claims the problem is addressable — that the right abstraction is an explicit, named interpretation function (what we might call a semantic lens) that parameterizes meaning by perspective. Whether that abstraction compiles to named graphs, attributed edges, materialized views, or something not yet built is an implementation question. The requirement is architectural: the system must represent *who sees what as meaning what*, not just *what is true*.
 
-To make this concrete: the Risk function interprets the `TRANSACTIONS` table as *exposure* in the context of regulatory reporting. Marketing interprets the same table as *customer behavior* in the context of campaign analysis. A semantic lens is the named, explicit triple `interprets(agent, asset, concept, context)` — for instance, `interprets(Risk, TRANSACTIONS, exposure, regulatory-reporting)` alongside `interprets(Marketing, TRANSACTIONS, customer-behavior, campaign-analysis)`. Both coexist. Neither overrides the other. The lens is what current systems lack: not the data, not the metadata, but the interpretation relation that connects them.
+To make this concrete using the interpretation function derived in §3: the Risk function interprets the `TRANSACTIONS` table as *exposure* in the context of regulatory reporting — `interprets(Risk, TRANSACTIONS, exposure, regulatory-reporting)`. Marketing interprets the same table as *customer behavior* in the context of campaign analysis — `interprets(Marketing, TRANSACTIONS, customer-behavior, campaign-analysis)`. Both coexist. Neither overrides the other.
+
+Each evaluation of the function produces an *interpretation binding* — a first-class object in the semantic layer that asserts: this agent, viewing this asset in this context, understands it as realizing this concept. The binding carries its own metadata: provenance (who created it and when), confidence (asserted vs. inferred vs. contested), and validity scope (does it hold enterprise-wide or only within a business unit). Because bindings are explicit and queryable, the system can answer questions that no current tool addresses: which assets realize a given concept, and for whom? Where do two agents' interpretations of the same asset diverge? If an asset changes, which interpretations are affected? The lens is what current systems lack: not the data, not the metadata, but the interpretation relation that connects them — and makes that connection navigable, auditable, and contestable. (§7 formalizes the domains and invariants.)
 
 ### What kind of challenge is this?
 
@@ -301,7 +324,74 @@ This rules out any architecture that requires a single central team to approve a
 
 ---
 
-## 7. How to Start
+## 7. A Minimal Formal Model
+
+The six traditions in §3 derived a function signature. The properties in §6 stated requirements in prose. This section gives both precise form — defining the semantic domains, the interpretation function, and the six properties as testable invariants. The goal is not completeness but refutability: a formalization sharp enough that a proposed implementation can be checked against it.
+
+### Semantic domains
+
+Let the following sets be given:
+
+- $A$ — **Agents**: roles, teams, or systems that interpret data (e.g., Risk, Marketing, a specific ML pipeline).
+- $S$ — **Assets**: data artifacts at any granularity — tables, columns, files, API endpoints, reports.
+- $C$ — **Concepts**: domain abstractions organized in a graph $(C, R_C)$ where $R_C \subseteq C \times C \times L$ and $L = \{\texttt{broader}, \texttt{narrower}, \texttt{partitive}, \texttt{associative}, \texttt{derivedFrom}\}$ is the set of relation labels. This is the meaning-generating structure: Saussure's point formalized.
+- $X$ — **Contexts**: usage situations that select which regularities apply (e.g., regulatory reporting, campaign analysis, ad-hoc exploration).
+- $B$ — **Bindings**: the range of the interpretation function.
+
+### The interpretation function
+
+$\texttt{interprets} : A \times S \times C \times X \to B$
+
+Each binding $b \in B$ carries metadata:
+
+- $\texttt{provenance}(b)$: who created it, when, and on what authority.
+- $\texttt{confidence}(b) \in \{\texttt{asserted}, \texttt{inferred}, \texttt{contested}\}$: the epistemic status.
+- $\texttt{scope}(b)$: the organizational boundary within which $b$ is valid.
+
+The function is partial — not every combination of agent, asset, concept, and context yields a binding. Gaps are meaningful: they represent interpretations that have not been made (or have been withdrawn).
+
+### The abstraction order
+
+Define a partial order $\leq$ on the set $\{\texttt{Intent}, \texttt{Concept}, \texttt{LogicalModel}, \texttt{PhysicalAsset}\}$:
+
+$\texttt{PhysicalAsset} \leq \texttt{LogicalModel} \leq \texttt{Concept} \leq \texttt{Intent}$
+
+This makes the "zooming" metaphor precise. Vertical navigation in §4 is movement along $\leq$. Multi-level reasoning independence (Property 1) is the requirement that reasoning at level $\ell$ does not require resolving to any $\ell' < \ell$.
+
+### Properties as invariants
+
+The six properties from §6, restated as testable conditions:
+
+**P1. Multi-level reasoning independence.** Changes at one level do not force changes at another:
+
+$\forall\, c \in C,\, s \in S: \quad \texttt{change}(\texttt{schema}(s)) \not\Rightarrow \texttt{change}(c) \quad \wedge \quad \texttt{change}(\texttt{definition}(c)) \not\Rightarrow \texttt{change}(\texttt{schema}(s))$
+
+**P2. Bidirectional traceability.** From any concept, the assets that realize it are enumerable; from any asset, the concepts it participates in are enumerable:
+
+$\forall\, c \in C: \; \{ s \in S \mid \exists\, b \in B: b.\text{concept} = c \wedge b.\text{asset} = s \} \text{ is enumerable}$
+$\forall\, s \in S: \; \{ c \in C \mid \exists\, b \in B: b.\text{asset} = s \wedge b.\text{concept} = c \} \text{ is enumerable}$
+
+**P3. Perspective coexistence.** No upper bound on the number of valid interpretations of a single asset:
+
+$\forall\, s \in S: \; |\{ b \in B \mid b.\text{asset} = s \}| \geq 0 \quad \text{(no uniqueness constraint)}$
+
+**P4. Monotonicity under extension.** Adding a binding does not invalidate existing bindings:
+
+$\forall\, B,\, b_{\text{new}}: \quad b \in B \wedge \texttt{valid}(b, B) \implies \texttt{valid}(b, B \cup \{b_{\text{new}}\})$
+
+**P5. Audit evidence.** Every binding has non-null provenance:
+
+$\forall\, b \in B: \; \texttt{provenance}(b) \neq \bot$
+
+**P6. Federated evolution.** Local additions require no global coordination:
+
+$\forall\, \text{domain } D,\, c_{\text{local}} \in D: \quad \texttt{add}(c_{\text{local}}) \text{ requires no change to } C \setminus D$
+
+These invariants are deliberately minimal. They do not prescribe implementation. They define the *contract* that any implementation must satisfy — and the *test* by which it can be evaluated. A system that satisfies P1–P6 is a semantic topology in the sense of this paper, regardless of whether it is built on RDF, property graphs, relational databases, or something else entirely.
+
+---
+
+## 8. How to Start
 
 The properties above describe what the system must be. This section addresses a more immediate question: how to begin building it. There is no single correct entry point. Different organizations should choose differently based on their constraints, maturity, and urgency. But the starting strategies are not arbitrary — they have known strengths, known failure modes, and they converge on the same steady state.
 
@@ -358,7 +448,7 @@ If using the semantic layer is harder than not using it, it will die regardless 
 
 ---
 
-## 8. Why It's Worth It
+## 9. Why It's Worth It
 
 ### The hidden tax
 
@@ -408,7 +498,7 @@ These failure modes are not speculative. They are drawn from decades of experien
 
 ---
 
-## 9. Return to the Analyst
+## 10. Return to the Analyst
 
 Monday afternoon, a few months later. The same analyst receives a similar question: profitability analysis across a new product segment. The environment has changed.
 
@@ -437,5 +527,208 @@ The gap between human intent and enterprise data is structured, multi-level, and
 ---
 
 [^insider]: Based on the author's direct experience. Institution and specific details anonymized.
+
+---
+
+## Appendix A. Theoretical Foundations — Extended Notes
+
+Section 3 derives the interpretation function from six traditions. Each tradition is presented there in compressed form — enough to establish the architectural requirement it forces, not enough to evaluate the argument critically. This appendix provides the fuller treatment: the core claim of each tradition, its specific relevance to enterprise semantics, its limitations, and the connections between traditions.
+
+### A.1. Model-Theoretic Semantics
+
+Model theory, originating with Tarski [-@tarski1933] and extended to natural language by Montague [-@montague1970], defines meaning through the concept of a *model*: a structure $\mathcal{M} = (D, I)$ where $D$ is a domain of entities and $I$ is an interpretation function mapping symbols to elements of $D$ (or to sets, relations, and functions over $D$).
+
+The power of this framework lies in what it makes *precise*. A sentence is not "true" or "false" in isolation — it is true *in a model*. Change the interpretation function, and the same sentence changes truth value. Two databases with identical schemas but different interpretation functions have *different semantics*, even though they look identical at the syntactic level.
+
+For enterprise data, the interpretation function $I$ is exactly what is missing from current infrastructure. A data catalog describes what columns exist (syntax). A glossary attempts to describe what they mean (fragments of $I$). But no current tool represents $I$ as a first-class, queryable, versionable object. The consequence: when Risk and Finance interpret the same column differently, the system cannot detect, represent, or reason about the difference.
+
+Model theory does not, however, address *who* is interpreting or *why*. The interpretation function is given as a fixed mapping. In enterprise settings, the function varies by agent and context — a generalization that model theory accommodates formally (parameterized families of models) but does not emphasize. This is where pragmatic philosophy and information flow theory take over.
+
+### A.2. Semiotics and the Concept Vertex
+
+The semiotic triangle [@ogden1923] — symbol, concept, referent — is deceptively simple. Its force lies in a negative claim: *there is no direct link between symbol and referent*. The dashed base of the triangle is not a simplification. It is the central thesis.
+
+In enterprise data terms: there is no direct connection between the column name `CUST_ADDR_1` and the physical address of a customer. The connection exists only through a concept ("the postal address currently on file for this customer as maintained by the CRM system") held by an interpreter. Remove the interpreter and the concept, and `CUST_ADDR_1` is a string of characters with no denotation.
+
+This is why metadata enrichment — adding descriptions, tags, and labels to data assets — is necessary but not sufficient. Tags are symbols attached to symbols. Without a structured concept layer that formalizes the *relationships between* concepts, tags are isolated labels that may or may not mean the same thing across systems. The semiotic tradition forces the concept to be a first-class entity in the architecture, not an annotation on something else.
+
+The limitation: classical semiotics treats the concept as a mental object held by an individual interpreter. It does not provide a theory of how concepts are *shared* across a community or how they *compose* into larger structures. Structural linguistics and conceptual space theory address these gaps.
+
+### A.3. Structural Linguistics and the Concept Graph
+
+Saussure's [-@saussure1916] central insight is that linguistic signs have no inherent meaning — they acquire meaning through *differential relationships* within a system. "Customer" means what it means not because of any intrinsic property of the word but because it is *not* "prospect," *not* "supplier," *not* "employee," *not* "counterparty." The value of each sign is determined by its position in the system of differences.
+
+Frege's [-@frege1892] distinction between *Sinn* (sense) and *Bedeutung* (reference) adds a second structural principle. Two expressions can refer to the same entity but carry different senses — different modes of presentation. "The morning star" and "the evening star" refer to Venus but present it differently. In enterprise terms: the transactions table is *referred to* by Risk, Marketing, and Finance, but each brings a different sense — a different conceptual framing — to the same referent.
+
+Together, Saussure and Frege establish that the concept layer is not a flat list of definitions but a *relational structure* — a graph whose edges are as important as its nodes. A concept defined in isolation, without its relationships to neighboring concepts, is a label, not an abstraction. This is why glossaries fail: they define terms one at a time, as if meaning were a property of individual entries rather than a property of the structure.
+
+The architectural requirement: concepts must be organized in a graph with typed edges (broader, narrower, partitive, associative, derivedFrom). The graph *is* the meaning. Destroying the graph destroys the meaning even if the individual concept definitions survive.
+
+### A.4. Pragmatic Philosophy and Context
+
+Wittgenstein's [-@wittgenstein1953] later philosophy is often summarized as "meaning is use" — but the full claim is more specific. Meaning is not determined by definition or by reference but by the *role a word plays in a language game*: a situated activity with rules, participants, and purposes. The same word in different language games may function entirely differently.
+
+For enterprise semantics, "language games" map directly to business contexts. "Customer" in the context of KYC compliance means something different from "customer" in the context of marketing segmentation, not because the word is ambiguous but because the *activity* is different. KYC cares about legal identity, beneficial ownership, and jurisdiction. Marketing cares about purchasing behavior, channel preference, and lifetime value. Both uses are valid. Neither reduces to the other.
+
+This forces context into the interpretation function as a first-class parameter. The function `interprets(agent, asset, concept, context)` does not merely record that an agent interprets an asset through a concept — it records *the situation in which that interpretation is valid*. Without the context parameter, you cannot distinguish a binding that holds for regulatory reporting from one that holds for campaign analysis.
+
+The limitation: Wittgenstein provides a philosophical justification for contextual meaning but not a *formal* theory of how contexts compose or interact. He would likely resist any such formalization as a misunderstanding of his point. For engineering purposes, we need the formalization anyway — which is where information flow theory enters.
+
+### A.5. Conceptual Space Theory
+
+Gärdenfors [-@gardenfors2000; -@gardenfors2014] proposes that concepts are best understood as geometric structures — specifically, as *convex regions in multi-dimensional quality spaces*.
+
+A quality space is a collection of dimensions representing measurable or perceivable qualities. Color has three dimensions (hue, saturation, brightness). Taste has five. More abstract domains have dimensions too, though they must be identified through domain analysis rather than perception. The space carries geometric structure: distances, betweenness, boundaries.
+
+A concept is a *region* in this space — the set of points that fall under it. The critical constraint is **convexity**: if two points are instances of a concept, every point between them (along any dimension) is also an instance. This is not merely a mathematical convenience. It captures the cognitive fact that concepts are *coherent* — they don't have arbitrary gaps or disconnected islands.
+
+For enterprise semantics, conceptual spaces provide three things that purely logical representations lack:
+
+**Graded similarity.** In a logic-based ontology, two concepts are either related or not. In a conceptual space, they have a *distance*. "Revenue" is closer to "margin" than to "headcount" — not because a modeler declared a `relatedTo` edge but because they share quality dimensions (monetary value, time period, business unit). This is the theoretical foundation for vector-similarity-based concept navigation: the embeddings that power lateral discovery are, in Gärdenfors's framework, approximate projections of concepts onto a quality space.
+
+**Concept quality criteria.** If a concept definition carves out a non-convex region — if there are instances between two members that are *not* members — the concept is likely two concepts conflated into one. This gives a testable criterion for concept quality that goes beyond logical consistency: a concept should be convex in the relevant quality dimensions. In enterprise terms: if "active customer" includes daily users and annual renewals but excludes monthly users, the concept is non-convex and should probably be split.
+
+**Lateral navigation without explicit edges.** A taxonomic hierarchy connects concepts through explicit `broader`/`narrower` links. But the most consequential discoveries — the analyst finding that pricing varies by geography — often involve concepts with no direct taxonomic link. In a conceptual space, these concepts are *near* in the relevant quality dimensions even without an explicit edge. The geometric structure enables navigation that the logical structure alone cannot support.
+
+The limitation is significant: for abstract enterprise concepts like "risk-adjusted return" or "regulatory reporting context," the quality dimensions are not perceptually grounded. They must be *posited* through domain analysis. The theory gives you structure once you have dimensions, but it does not give you the dimensions themselves. Whether the relevant quality spaces for enterprise domains can be identified with enough rigor to make geometric reasoning reliable is an open empirical question.
+
+### A.6. Information Flow Theory
+
+Barwise and Seligman's [-@barwise1997] information flow theory provides the most technically demanding of the six traditions, but also the one most precisely tailored to the multi-perspective problem.
+
+The starting point is the concept of a **classification**: a triple $(\text{tok}, \text{typ}, \models)$ where $\text{tok}$ is a set of tokens (things being classified), $\text{typ}$ is a set of types (categories), and $\models$ is a relation saying which tokens are of which types. A bank's Risk team classifies transactions by exposure type, counterparty tier, and regulatory category. Marketing classifies the same transactions by channel, segment, and campaign response. Same tokens, different classifications.
+
+Information flows between classifications through **channels**: structures that connect two or more classifications via a shared core. Formally, a channel from classification $A$ to classification $B$ consists of a core classification $C$ and two **infomorphisms** — structure-preserving maps $f: A \rightleftharpoons C$ and $g: B \rightleftharpoons C$. An infomorphism is a pair of contravariant maps between tokens and types that preserves the classification relation: if a token in $A$ is of a type that maps to a type in $C$, then the corresponding token in $C$ is of that type, and vice versa.
+
+The central theorem of the theory is that **information flows from $A$ to $B$ only to the extent that constraints (regularities) holding in $A$ can be projected through the channel to valid constraints in $B$**. A constraint is a regularity like "every transaction of type X also has a counterparty of tier Y." If this constraint holds in Risk's classification and the channel preserves the relevant structure, then a corresponding constraint holds in the core and can be projected into Marketing's classification. If the channel does not preserve it, the information does not transfer — and the theory tells you *exactly where and why* the transfer fails.
+
+For enterprise semantics, information flow theory provides:
+
+**Agent-relativity as primitive.** The interpretation of data is not a property of the data but a property of the *classification an agent brings to it*. This is the multi-perspective requirement given a mathematical foundation: perspectives are not optional annotations — they are constitutive of what the data means.
+
+**Composability of channels.** If domain $A$ has a channel to core $C$ and domain $B$ has a channel to core $C$, the channels compose. This gives a mathematical account of the "thin global sketch": the shared type concepts and core relations in §8 are, in channel-theoretic terms, the core classification through which domain-level channels compose. The sketch is minimal not as a design choice but because the core need only preserve enough structure for the relevant constraints to transfer.
+
+**Partial flow as the norm.** Not all constraints transfer through every channel. Some regularities in Risk's classification have no counterpart in Marketing's. The theory does not force total agreement — it characterizes exactly how much information transfers and where it breaks down. This maps to the coexistence property (P3): perspectives are not required to agree on everything, only to be individually valid and composable where they overlap.
+
+**A criterion for semantic interoperability.** Two domains are semantically interoperable to the extent that their channels to the shared core preserve the constraints that matter for the task at hand. This is more precise than "they use the same vocabulary" (syntactic) and more operational than "they mean the same thing" (vague). It says: interoperability is constraint preservation through a channel, and it admits of degrees.
+
+The limitation: the formalism is category-theoretic in character and unfamiliar to most enterprise data practitioners. Implementing channel theory directly would require representing infomorphisms, tracking constraint preservation, and maintaining core classifications — an infrastructure investment disproportionate to most organizations' needs. The theory's value for TMS is foundational: it tells you *why* the architecture must represent agents and contexts as parameters, and *what it means* for two perspectives to be compatible. The implementation compiles this into simpler structures (typed edges, binding metadata, reconciliation protocols) that achieve the same properties without requiring the full formalism.
+
+### A.7. The Composition: Grounded Information Flow
+
+The six traditions are not merely additive. Two of them — conceptual space theory and information flow theory — compose in a way that yields a result stronger than either provides alone.
+
+Barwise-Seligman channels require a core classification through which two agents' type systems connect. But the theory is agnostic about what makes a core classification *semantically meaningful* as opposed to merely structurally adequate. A core classification could, in principle, consist of arbitrary types that happen to preserve the right constraints — a purely formal device with no conceptual content.
+
+Gärdenfors fills this gap. A core classification is *grounded* when its types correspond to regions in a shared quality space. Two agents are not just structurally compatible (their infomorphisms compose) — they are semantically compatible because the connecting structure refers to the same dimensions of variation. The quality space is what makes the channel's core *meaningful* rather than an accidental syntactic bridge.
+
+Conversely, Gärdenfors tells you that two concepts are near in quality space but says nothing about how information *transfers* between agents who partition that space differently. Risk and Marketing may both operate in a space with dimensions like monetary value, time horizon, and counterparty — the same quality space — but carve it into incommensurable regions (exposure categories vs. customer segments). Geometric proximity alone does not tell you which of Risk's constraints have valid counterparts in Marketing's classification. Channel theory provides exactly this: the mechanism by which constraints in one partition project through the shared space into another.
+
+The composition yields **grounded information flow**: channels whose cores are anchored in shared quality dimensions, carrying constraints that transfer precisely because the agents are reasoning over the same underlying geometric structure. In formal terms:
+
+1. Identify a shared quality space $Q$ with dimensions relevant to both agents.
+2. Each agent's classification partitions regions of $Q$ into its types.
+3. The core classification partitions $Q$ at a coarser granularity that both agents' partitions refine.
+4. Infomorphisms from each agent's classification to the core are grounded in the geometric structure of $Q$: they preserve not just formal constraints but dimensional relationships.
+5. Information flows between agents to the extent that constraints in one partition project through the core, and this projection is geometrically meaningful — it maps near-regions to near-regions.
+
+This composition provides the formal criterion for when two interpretation bindings are *about the same thing*. Given $b_1 = \texttt{interprets}(a_1, s, c_1, x_1)$ and $b_2 = \texttt{interprets}(a_2, s, c_2, x_2)$ — two agents interpreting the same asset through different concepts in different contexts — they are semantically interoperable when:
+
+- $c_1$ and $c_2$ are regions in the same quality space (Gärdenfors: same topic), and
+- there exists a channel through a core classification that preserves the relevant constraints between the agents' type systems (Barwise-Seligman: translatable).
+
+Same topic, translatable language. Both conditions are necessary. Without shared quality space, the channel connects nothing to nothing. Without a channel, the shared space provides no mechanism for information transfer.
+
+This is the theoretical foundation for the thin global sketch described in §8. The shared type concepts (Party, Product, Event, Contract, Location) are the core classification. The shared quality dimensions implicit in these types — what makes a Party a Party across domains — are the quality space that grounds the core. The federation protocol is the operational realization of the channel: how domains declare their local classifications, publish their infomorphisms to the shared types, and verify that the relevant constraints transfer.
+
+A full formalization of grounded information flow — specifying the quality spaces for enterprise domains, proving that the infomorphisms preserve geometric structure, characterizing exactly which constraints transfer and which do not — is beyond the scope of this paper. It is a research program, not a single result. But the framework is concrete enough to guide architecture: any implementation should be evaluated against its ability to support grounded channels between domain classifications, not just syntactic mappings between vocabularies.
+
+---
+
+## Appendix B. Formal Model — Extended Definitions
+
+Section 7 presents the minimal formal model: five domains, one function, six invariants. This appendix extends the formalization with precise definitions, edge cases, and connections to established formalisms.
+
+### B.1. Domains and Their Structure
+
+**Agents** ($A$). An agent is an interpreting entity — a role, team, organizational unit, or automated system. Agents are not necessarily individuals. The Risk function is an agent. A specific ML pipeline that classifies transactions is an agent. Agents may be hierarchically organized ($a_1 \sqsubseteq a_2$: agent $a_1$ operates within the scope of $a_2$), but the interpretation function does not require this structure — it takes agents as atomic parameters.
+
+**Assets** ($S$). An asset is a data artifact at any granularity. The set $S$ carries a part-of relation: a column is part of a table, a table is part of a schema, a schema is part of a system. Formally, $(S, \sqsubseteq_S)$ is a partial order where $s_1 \sqsubseteq_S s_2$ means $s_1$ is a part of $s_2$. Bindings may be inherited along this order — if an agent interprets a table as realizing a concept, the columns of that table inherit a weaker form of the binding — but inheritance is defeasible: a column may be explicitly bound to a *different* concept that overrides the inherited binding.
+
+**Concepts** ($C$). The concept graph $(C, R_C)$ is a labeled directed graph where $R_C \subseteq C \times C \times L$ and the label set $L = \{\texttt{broader}, \texttt{narrower}, \texttt{partitive}, \texttt{associative}, \texttt{derivedFrom}\}$ types each edge. The graph satisfies:
+
+- *Antisymmetry of hierarchy*: if $(c_1, c_2, \texttt{broader}) \in R_C$ then $(c_2, c_1, \texttt{broader}) \notin R_C$.
+- *Transitivity of hierarchy*: the transitive closure of $\texttt{broader}$ is acyclic.
+- *Symmetry of association*: if $(c_1, c_2, \texttt{associative}) \in R_C$ then $(c_2, c_1, \texttt{associative}) \in R_C$.
+
+These constraints are compatible with SKOS semantics [@w3c2009skos] and can be validated by SHACL shapes [@w3c2017shacl].
+
+Following Gärdenfors, concepts may additionally carry geometric structure: each concept $c$ may be associated with a region $\rho(c)$ in a quality space $Q$, subject to the convexity constraint that $\rho(c)$ is convex in $Q$. This structure is optional — not all concepts have identified quality dimensions — but where present, it enables similarity-based navigation and concept quality assessment.
+
+**Contexts** ($X$). A context specifies the usage situation that selects which regularities (in the Barwise-Seligman sense) the interpreter brings to the data. Contexts may be structured — a context for regulatory reporting includes the applicable regulation, the reporting period, and the supervisory jurisdiction — but the interpretation function treats them as atomic parameters. Context structure is relevant for governance (which contexts are valid for which domains) but not for the function's signature.
+
+**Bindings** ($B$). A binding $b \in B$ is a quintuple:
+
+$b = (a, s, c, x, m)$
+
+where $a \in A$, $s \in S$, $c \in C$, $x \in X$, and $m$ is a metadata record:
+
+$m = (\texttt{provenance}, \texttt{confidence}, \texttt{scope}, \texttt{timestamp}, \texttt{supersedes})$
+
+- $\texttt{provenance}$: the authority and evidence for the binding.
+- $\texttt{confidence} \in \{\texttt{asserted}, \texttt{inferred}, \texttt{contested}\}$: asserted bindings are created by authorized agents; inferred bindings are derived by automated processes; contested bindings are asserted bindings that another agent has challenged.
+- $\texttt{scope}$: the organizational boundary within which $b$ is valid (a domain, a business unit, an enterprise).
+- $\texttt{timestamp}$: when the binding was created or last affirmed.
+- $\texttt{supersedes}$: an optional pointer to a previous binding that this one replaces, providing a change history.
+
+### B.2. The Interpretation Function — Partiality and Composition
+
+The function $\texttt{interprets}: A \times S \times C \times X \rightharpoonup B$ is *partial*. Not every combination $(a, s, c, x)$ yields a binding. The domain of the function — the set of tuples for which a binding exists — is itself a meaningful structure:
+
+- **Gaps** (tuples not in the domain) represent interpretations that have not been made. These may be genuine (Risk has no interpretation of marketing campaign tables) or latent (nobody has yet recorded an interpretation that exists in practice).
+- **Coverage** of a concept $c$ is the set $\{ s \in S \mid \exists\, a, x: (a, s, c, x) \in \text{dom}(\texttt{interprets}) \}$ — the assets that at least one agent, in at least one context, interprets through $c$. Coverage gaps are the formal correlate of silent incompleteness.
+
+The function composes along the abstraction order. If $c_1 \leq_C c_2$ (concept $c_1$ is narrower than $c_2$), and an agent interprets an asset through $c_1$, this *implies* (defeasibly) that the asset also participates in $c_2$. Formally:
+
+$\texttt{interprets}(a, s, c_1, x) = b_1 \wedge (c_1, c_2, \texttt{broader}) \in R_C \implies \texttt{interprets}(a, s, c_2, x) = b_2 \text{ (inferred)}$
+
+Inferred bindings have $\texttt{confidence} = \texttt{inferred}$ and can be overridden by explicit bindings.
+
+
+### B.3. Invariants — Formal Restatement with Edge Cases
+
+**P1. Multi-level reasoning independence.**
+
+Strong form: for any two levels $\ell_1, \ell_2$ in the abstraction order where $\ell_1 \neq \ell_2$, there exists no binding $b$ such that modifying $b$'s level-$\ell_1$ component requires modifying any binding at level $\ell_2$.
+
+Edge case: cross-level *constraints* (e.g., "every concept must have at least one physical asset realization") may exist as governance rules, but they are *checked*, not *enforced by structural coupling*. A concept can exist without a physical realization — the constraint surfaces a gap, it does not prevent the concept from being defined.
+
+**P4. Monotonicity under extension.**
+
+Precise statement: for any set of bindings $B$ and new binding $b_\text{new}$, if $b \in B$ and $\texttt{valid}(b, B)$, then $\texttt{valid}(b, B \cup \{b_\text{new}\})$.
+
+What $\texttt{valid}$ means: a binding is valid if its provenance is non-null, its concept exists in $(C, R_C)$, its agent exists in $A$, and its scope includes the current evaluation context. Monotonicity says: adding a new binding cannot invalidate any of these conditions for existing bindings.
+
+What monotonicity does *not* guarantee: it does not guarantee that *inferences* drawn from $B$ are preserved. If $b_\text{new}$ introduces a contested binding for the same $(a, s, c, x)$ tuple, the inferred confidence of the original binding may change from $\texttt{asserted}$ to $\texttt{contested}$. This is correct behavior — contestation is not invalidation.
+
+**P6. Federated evolution.**
+
+Precise statement: let $D_1, D_2, \ldots, D_k$ be a partition of the concept graph into domains such that each domain $D_i$ is a connected subgraph of $(C, R_C)$. Then for any domain $D_i$ and new concept $c_\text{new}$ added to $D_i$:
+
+$\texttt{add}(c_\text{new}, D_i) \implies \forall j \neq i: D_j \text{ is unchanged}$
+
+The only exception: if $c_\text{new}$ is declared to have a cross-domain relationship to a concept in $D_j$, then $D_j$'s boundary is extended but its internal structure is unchanged. Cross-domain relationships are the "thin global sketch" at the formal level — they are boundary declarations, not internal modifications.
+
+### B.4. Relationship to Existing Formalisms
+
+The formal model presented here is deliberately lightweight. Its relationship to more established formalisms:
+
+**SKOS** [@w3c2009skos]. The concept graph $(C, R_C)$ with labels $\{\texttt{broader}, \texttt{narrower}, \texttt{associative}\}$ is a superset of SKOS's concept scheme. SKOS does not support the $\texttt{partitive}$ or $\texttt{derivedFrom}$ relations, which must be modeled as extensions (using SKOS-XL or custom properties). SKOS also lacks the binding structure — it represents concepts and their relationships but not the interpretation function that connects concepts to assets and agents.
+
+**OWL/Description Logic** [@w3c2012owl]. OWL can represent much of the concept graph and the abstraction order using class hierarchies, property restrictions, and individuals. However, OWL's open-world assumption and its optimization for decidable inference make it a poor fit for the binding structure, which requires closed-world reasoning ("this binding exists" vs. "we don't know whether this binding exists") and provenance tracking that OWL does not natively support.
+
+**Property graphs.** The binding $(a, s, c, x, m)$ is naturally represented as a hyperedge in a property graph connecting four nodes (agent, asset, concept, context) with metadata on the edge. Property graphs support this directly and efficiently, which is one reason graph databases are natural implementation substrates for the semantic topology.
+
+**Channel theory** [@barwise1997]. The interpretation function can be viewed as a family of infomorphisms parameterized by context. For a fixed context $x$, the function $\texttt{interprets}(\cdot, \cdot, \cdot, x)$ defines a channel between the asset classification and the concept classification, mediated by the agent's type system. The formal model presented here does not require the full machinery of channel theory but is *compatible* with it: any implementation that satisfies P1–P6 can be shown to support the constraint-preservation properties that channel theory requires for information flow.
 
 <!-- pandoc generates the References section automatically from references.bib -->
