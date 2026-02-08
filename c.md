@@ -42,8 +42,10 @@ Canonical query set:
 ## Formal Requirement (from `DRAFT.md`)
 
 ```text
-interprets: A x S x C x X -> B
+interprets: A x S x C x X ⇀ B
 ```
+
+The function is partial: not every `(agent, asset, concept, context)` tuple yields a binding.
 
 Each `b in B` carries metadata such as provenance, confidence, temporal validity, scope, and supersession.
 
@@ -250,6 +252,7 @@ RDF models the binding as a resource (`tms:Binding`) with explicit participant p
 
 ```turtle
 @prefix tms: <http://example.org/tms#> .
+@prefix : <http://example.org/tms#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 :b2 a tms:Binding ;
@@ -265,6 +268,7 @@ RDF models the binding as a resource (`tms:Binding`) with explicit participant p
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 
 SELECT DISTINCT ?asset
 WHERE {
@@ -278,6 +282,7 @@ WHERE {
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 
 SELECT ?agent ?concept
 WHERE {
@@ -292,6 +297,7 @@ WHERE {
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 SELECT ?concept
@@ -312,6 +318,7 @@ WHERE {
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 
 SELECT ?b ?agent ?concept ?context ?vf ?vt
 WHERE {
@@ -341,6 +348,10 @@ RDF-star annotates a chosen base triple with additional metadata.
 ### Pattern snippet
 
 ```turtle
+@prefix tms: <http://example.org/tms#> .
+@prefix : <http://example.org/tms#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
 << :Finance tms:interprets :TRANSACTIONS >>
     tms:concept :revenue ;
     tms:context :profitability-analysis ;
@@ -352,6 +363,7 @@ RDF-star annotates a chosen base triple with additional metadata.
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 
 SELECT ?asset
 WHERE {
@@ -364,6 +376,7 @@ WHERE {
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 
 SELECT ?agent ?concept
 WHERE {
@@ -376,6 +389,7 @@ WHERE {
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 SELECT ?concept
@@ -394,6 +408,7 @@ WHERE {
 
 ```sparql
 PREFIX tms: <http://example.org/tms#>
+PREFIX : <http://example.org/tms#>
 
 SELECT ?agent ?concept ?context ?vf ?vt
 WHERE {
@@ -450,7 +465,7 @@ get $variant, $tab, $col;
 
 #### Strategy B: Neo4j (Reified Navigational Pattern)
 
-In Neo4j, you must navigate the path explicitly. It is less "intelligent" (no native inference rules) but highly visual.
+In Neo4j, you navigate the path explicitly. It does not provide native logical inference in the TypeDB sense, but the model is inspectable and operationally familiar.
 
 **The Pattern:**
 `(:Asset)-[:PROVIDES_ID]->(:Variant)-[:MAPS_TO]->(:Anchor)`
@@ -463,38 +478,40 @@ MATCH (col)<-[:CONTAINS]-(tab:Table)
 RETURN v.value, tab.name, col.name
 ```
 
-* **Tedium Factor:** Low for simple paths, but **increases** if you have complex hierarchies. You have to manually account for every hop in the graph. If you add a "Parent Company" layer, you must rewrite the Cypher query.
+* **Modeling overhead:** Low for simple paths. It increases with deeper hierarchies because each additional hop must be represented explicitly in query patterns.
 
 #### Strategy C: RDF-star (Asymmetric Metadata)
 
 RDF-star allows you to annotate the mapping with context, which is useful for **Perspectival Identity**.
 
 **The Pattern:**
-`<< :Asset tms:identifies :Anchor >> tms:variant "GS-Corp" ; tms:context :Risk .`
+`<< tms:Asset tms:identifies tms:Anchor >> tms:variant "GS-Corp" ; tms:context tms:Risk .`
 
 **The Query:**
 
 ```sparql
+PREFIX tms: <http://example.org/tms#>
+
 SELECT ?variant ?table ?column
 WHERE {
-  << ?col tms:identifies :GoldmanSachsAnchor >> tms:variant ?variant .
+  << ?col tms:identifies tms:GoldmanSachsAnchor >> tms:variant ?variant .
   ?tab tms:hasColumn ?col .
 }
 ```
 
-* **Tedium Factor:** **High.** While the query is short, the **Setup Verbosity** is significant. Because RDF is binary, you cannot easily say "This asset identifies this anchor *using this specific string*." You end up with a "spaghetti" of nested triples or named graphs to keep the "Goldman" string attached to the right mapping.
+* **Modeling overhead:** Potentially high. Query text can be short, but setup grows because RDF is binary and statement-level context must be represented explicitly (for example via additional triples, quoted triples, or named-graph patterns).
 
 ### 3.3 Comparative Summary
 
 | Feature | TypeDB | Neo4j | RDF / RDF-star |
 | --- | --- | --- | --- |
-| **Logic** | **Inferred.** Rules handle the "Join." | **Navigational.** You draw the path. | **Fragmented.** Requires triple-shattering. |
-| **Identity** | Role-based (P7). | Property-based. | Predicate-based. |
-| **Tedium** | Low (Generic Rules). | Medium (Manual Hops). | High (Reification overhead). |
+| **Logic** | Rule-driven inference can resolve joins implicitly. | Navigational pattern matching over explicit hops. | Triple-pattern composition with explicit statement/context modeling. |
+| **Identity handling** | Role/context-based mapping. | Property-based mapping. | Predicate-based mapping. |
+| **Modeling overhead** | Low (Generic Rules). | Medium (Manual Hops). | High (Reification overhead). |
 
 ### 3.4 Engineering Conclusion
 
-To demonstrate **intelligence over scale**, **TypeDB** is the superior choice. It allows you to declare the "Identity Anchor" logic once. The system then dynamically informs your application how to query the SQL ABox, regardless of naming drift or schema changes.
+For this specific identity-anchor use case: TypeDB is a direct fit when rule-driven role semantics are the top priority; Neo4j fits when operational familiarity and delivery speed dominate; RDF/RDF-star fits when standards interoperability is the primary constraint.
 
 ---
 
