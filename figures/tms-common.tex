@@ -1,0 +1,36 @@
+% TMS figure common preamble — \input this before \begin{document}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc, fit, backgrounds, shapes.geometric, decorations.pathreplacing}
+
+% ── Palette (muted, professional) ──
+\definecolor{tmsblue}{HTML}{2B6CB0}
+\definecolor{tmsdarkblue}{HTML}{1A365D}
+\definecolor{tmsorange}{HTML}{C05621}
+\definecolor{tmsred}{HTML}{9B2C2C}
+\definecolor{tmsgray}{HTML}{4A5568}
+\definecolor{tmslightgray}{HTML}{E2E8F0}
+\definecolor{tmsgreen}{HTML}{276749}
+\definecolor{tmslightblue}{HTML}{EBF4FF}
+\definecolor{tmslightorange}{HTML}{FFFAF0}
+\definecolor{tmslightred}{HTML}{FFF5F5}
+\definecolor{tmslightgreen}{HTML}{F0FFF4}
+
+% ── Common styles ──
+\tikzset{
+  % Nodes
+  tmsbox/.style={
+    draw=tmsgray, thick, rounded corners=3pt,
+    minimum width=3.2cm, minimum height=0.9cm,
+    font=\sffamily\small, text=tmsdarkblue, align=center,
+    fill=white,
+  },
+  tmsbox wide/.style={tmsbox, minimum width=5cm},
+  tmslabel/.style={font=\sffamily\footnotesize, text=tmsgray},
+  tmstitle/.style={font=\sffamily\bfseries\small, text=tmsdarkblue},
+  % Arrows
+  tmsarrow/.style={-{Stealth[length=5pt]}, thick, tmsgray},
+  tmsdashed/.style={tmsarrow, dashed},
+  tmsarrow blue/.style={tmsarrow, tmsblue},
+  tmsarrow orange/.style={tmsarrow, tmsorange},
+  tmsarrow red/.style={tmsarrow, tmsred, dashed},
+}

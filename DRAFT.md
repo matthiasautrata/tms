@@ -3,13 +3,13 @@ title: "The Meaning Stack"
 subtitle: "Toward a Semantic Topology of Enterprise Data"
 author: Matthias Autrata
 date: 2026-02-07
-version: 0.2
+version: 0.3
 bibliography: references.bib
 csl: chicago-author-date.csl
 reference-section-title: References
 ---
 
-**DRAFT v0.2 — Working Document**
+**DRAFT v0.3 — Working Document**
 
 ---
 
@@ -17,7 +17,7 @@ reference-section-title: References
 
 Enterprise data professionals routinely spend more than half their time not on analysis but on finding, interpreting, and reconciling data. This paper argues that the root cause is not a tooling gap but a meaning gap: a structured distance between human intent and the data that could answer it, spanning four distinct levels — intent, domain concepts, logical models, and physical assets. We show that this distance has properties that current tools (catalogs, glossaries, master data management) do not address: the analyst's question evolves through contact with data, meaning is irreducibly multi-level and perspectival, and the most consequential failures are silently incomplete results rather than visible errors.
 
-Drawing on six intellectual traditions — model-theoretic semantics, semiotics, structural linguistics, pragmatic philosophy, conceptual space theory, and information flow theory — we derive a minimal formal model: a four-parameter interpretation function `interprets(agent, asset, concept, context)` whose structure no tradition allows you to omit. We identify six architectural properties any solution must satisfy — multi-level reasoning independence, bidirectional traceability, multiple valid perspectives, monotonicity under extension, audit evidence as byproduct, and federated evolution — and restate them as testable invariants. We survey existing components — knowledge graphs, vocabulary standards, schema-driven code generation, vector similarity, large language models — and argue that the challenge is systems integration, not fundamental research. We propose three implementation routes, analyze their failure modes, and argue that all converge on the same steady state: a thin global semantic sketch with federated domain-level implementation underneath. The resulting architecture, which we call a *semantic topology*, is the substrate that makes enterprise data navigable by humans and trustworthy for AI.
+Drawing on six intellectual traditions — model-theoretic semantics, semiotics, structural linguistics, pragmatic philosophy, conceptual space theory, and information flow theory — we derive a minimal formal model: a four-parameter interpretation function `interprets(agent, asset, concept, context)` whose structure no tradition allows you to omit. We identify six architectural properties any solution must satisfy — multi-level reasoning independence, bidirectional traceability, multiple valid perspectives, monotonicity under extension, audit evidence as byproduct, and federated evolution — and restate them as testable invariants. We survey existing components — knowledge graphs, vocabulary standards, schema-driven code generation, vector similarity, large language models — and argue that the challenge is primarily systems integration rather than fundamental research. We propose three implementation routes, analyze their failure modes, and argue that all converge on the same steady state: a thin global semantic sketch with federated domain-level implementation underneath. The resulting architecture, which we call a *semantic topology*, is the substrate that makes enterprise data navigable by humans and trustworthy for AI.
 
 ---
 
@@ -61,7 +61,7 @@ Fourth, she must locate the physical assets: specific tables, columns, systems, 
 
 Each step changes the nature of the problem. Step one is about clarifying what you want to know. Step two is about understanding what kinds of things exist. Step three is about navigating structural variation across systems. Step four is about locating and accessing concrete assets.
 
-<!-- FIGURE 1: The four translation levels. Vertical stack: Intent → Domain Concepts → Logical Models → Physical Assets. Each level labeled with its characteristic question type ("What do I want to know?" / "What kinds of things exist?" / "How are they realized?" / "Where do they live?"). Arrows between levels show the analyst's traversal. Right margin: which current tools cover which levels (catalog → level 4; glossary → level 2; nothing → level 1). -->
+![The four translation levels. Each requires a different kind of reasoning; no single tool spans all four.](figures/fig1-translation-levels.pdf)
 
 No single tool spans all four. A data catalog handles step four well and step three partially. A business glossary touches step two but rarely with enough structure to reason over. Step one — clarifying intent — is almost entirely unsupported by current technology. The analyst performs it through conversation, intuition, and experience.
 
@@ -97,7 +97,7 @@ A physical table participates in multiple concepts simultaneously — the transa
 
 What we actually have is closer to a typed graph with a partial order on abstraction. Some things are strictly more concrete than others — a physical table is more concrete than the concept of profitability, always. But many pairs are not comparable, and the most interesting relationships are often lateral or diagonal rather than strictly vertical.
 
-<!-- FIGURE 2: Side-by-side comparison. LEFT: the neat four-layer stack from Figure 1. RIGHT: the same nodes rearranged as a typed graph — showing lateral connections (customer↔account↔household), cross-cutting concerns (quality, provenance) spanning all levels, and the same physical table (transactions) connected upward to three different concepts (revenue, behavior, exposure) via different interpretation edges. Caption: "The stack is the on-ramp. The graph is the territory." -->
+![The stack is the on-ramp. The graph is the territory.](figures/fig2-stack-vs-topology.pdf)
 
 We begin with layers because they are intuitive. The full picture is richer — a network of typed relationships across multiple dimensions of abstraction, perspective, and domain. We will return to this richer structure when we discuss the properties any solution must have. For now, the key insight is that the gap between intent and data is not a void to be crossed in a single leap. It is a structured space to be navigated — and the structure itself is what makes navigation possible.
 
@@ -139,9 +139,9 @@ The claims above — that meaning is relational, multi-level, contextual, and pe
 
 **The semiotic tradition** [@ogden1923] holds that the connection between a symbol and the thing it refers to is indirect — it passes through a concept held by an interpreter. There is no direct link between the column name `CUST_ADDR_1` and a customer's postal address. The link exists only through someone's understanding of what that column represents. **Contribution to the function:** the concept is a mandatory intermediate — a first-class parameter, not an optional annotation. The concept layer is epistemically necessary.
 
-<!-- FIGURE 3: The semiotic triangle applied to enterprise data. Three vertices: Symbol (column: CUST_ADDR_1), Concept ("customer's postal address"), Referent (the actual address in the real world). Solid lines between Symbol↔Concept and Concept↔Referent. Dashed line between Symbol↔Referent with a cross through it: no direct link. The triangle makes the argument visual: without the concept vertex, the symbol is meaningless. -->
+![The semiotic triangle applied to enterprise data. Without the concept vertex, the symbol has no connection to what it denotes.](figures/fig3-semiotic-triangle.pdf)
 
-<!-- FIGURE 4: Frege's sense/reference applied to enterprise data. One physical table ("transactions") at bottom center. Three interpretation arrows diverging upward to three different senses: "revenue" (Finance lens), "customer behavior" (Marketing lens), "exposure" (Risk lens). Same referent, different senses. Visually: a fan from one node to three, each arrow labeled with the interpreting function/perspective. This is the core multi-perspective requirement in one image. -->
+![Same reference, different senses. The multi-perspective requirement is not a design choice — it is a property of meaning itself.](figures/fig4-frege-sense-reference.pdf)
 
 **Structural linguistics** [@saussure1916; @frege1892] establishes that meaning arises from difference and relationship within a system. "Customer" means what it means because it is *not* "prospect," *not* "supplier," *not* "employee." A taxonomy is not a filing cabinet. It is a meaning-generating structure — the relationships between concepts are what give individual concepts their meaning. Frege's distinction between sense and reference [-@frege1892] is precisely our multi-perspective requirement: the same reference (a data table), different senses (how different business functions interpret it). **Contribution to the function:** concepts form a relational structure (a graph), not a flat list. Isolated concepts are labels, not abstractions.
 
@@ -196,7 +196,7 @@ Effective discovery through a semantic structure requires three distinct movemen
 
 **Backtracking** is the ability to recognize that a path is unproductive and return to an earlier point with new understanding. The analyst spent a day exploring a cost allocation model, only to discover it was rebuilt on different assumptions. She needs to back up not just operationally (close the spreadsheet) but conceptually (the assumptions she was building on are invalid). The system must support this without losing the knowledge gained from the dead end.
 
-<!-- FIGURE 5: The three movements through a concept graph. A small subgraph with ~10 nodes at varying abstraction levels. Three colored arrow paths: (a) VERTICAL (blue): "profitability" down through "revenue" to a physical table; (b) LATERAL (orange): from "pricing" sideways to "geographic segmentation" — the unexpected discovery; (c) BACKTRACK (red, dashed): a path into "cost allocation v1" that dead-ends, with return arrow to the branching node. Shows the analyst's actual navigation pattern, not the clean hierarchy. -->
+![Three movements through a concept graph: vertical navigation (blue), lateral discovery (orange), and backtracking from a dead end (red). The analyst's actual path is never the clean hierarchy.](figures/fig5-discovery-movements.pdf)
 
 ### The working set reshapes
 
@@ -240,7 +240,7 @@ The integrated loop from intent through concepts to logical models to physical s
 
 And there is one gap that cuts deeper than integration. Most tools assume a single canonical meaning per data asset. The multi-perspective requirement — that the same asset participates in multiple valid interpretations simultaneously — is poorly supported. This is not a bug in current tools. It reflects a genuine limitation in the most widely used knowledge representation standard. RDF [@w3c2014rdf], the foundation of most linked data and knowledge graph implementations, is optimized for assertions: "X is true." Modeling interpretations — "X means Y to agent Z in context C" — is possible but requires encoding perspective as a meta-layer bolted onto a framework designed for flat assertion. Named graphs, RDF-star [@w3c2023rdfstar], reification, and property graphs can all represent contextual meaning, but they do so awkwardly: each trades off verbosity, query complexity, tooling support, or inferential power. These are workarounds for a framework whose native grain runs in a different direction.
 
-The limitation may be deeper than RDF. Figay [-@figay2025] argues from systems theory that Description Logic's decidability guarantee forces all OWL-based formalisms to flatten recursive, context-dependent structure into first-order triples — a structural incompatibility with any domain where entities are simultaneously wholes and parts whose meaning depends on observation scale. His argument arrives from a different starting point (Koestler's holarchies and the expressiveness–decidability tradeoff in formal logic) but converges on the same conclusion: flat assertion cannot faithfully represent perspectival, multi-level semantics. Alternative approaches exist — type-theoretic databases [@typedb], category-theoretic formalisms, context-aware logics — but whether any current system provides first-class support for the multi-perspective requirement remains an open question.
+The limitation may be deeper than RDF. The expressiveness–decidability tradeoff in Description Logic is well established: decidability requires restricting the logic to constructs that can be reduced to first-order reasoning, which structurally excludes recursive, context-dependent composition. Figay [-@figay2025], writing from a systems-theory perspective, frames this as a fundamental incompatibility between OWL-based formalisms and domains where entities are simultaneously wholes and parts whose meaning depends on observation scale (Koestler's holarchies). His analysis is a non-peer-reviewed convergent perspective rather than a primary result, but the underlying tension it identifies — between decidable inference and perspectival, multi-level semantics — is well recognized in the knowledge representation literature. Alternative approaches exist — type-theoretic databases [@typedb], category-theoretic formalisms, context-aware logics — but whether any current system provides first-class support for the multi-perspective requirement remains an open question.
 
 This paper does not claim the problem is solved. It claims the problem is addressable — that the right abstraction is an explicit, named interpretation function (what we might call a semantic lens) that parameterizes meaning by perspective. Whether that abstraction compiles to named graphs, attributed edges, materialized views, or something not yet built is an implementation question. The requirement is architectural: the system must represent *who sees what as meaning what*, not just *what is true*.
 
@@ -250,9 +250,9 @@ Each evaluation of the function produces an *interpretation binding* — a first
 
 ### What kind of challenge is this?
 
-The meaning stack is a systems integration challenge, not a fundamental research problem. The risk is not "we don't know if this can work." The risk is "how long does integration take and will adoption follow."
+The meaning stack is primarily a systems integration challenge. The core components exist; the open question is whether they can be composed into a coherent whole and whether adoption follows. This places it in the same category as building a modern data platform, or a city transit system. Trains exist. Tracks exist. Signaling exists. The hard part is making them work together, keeping them maintained, and getting people to ride.
 
-This places it in the same category as building a modern data platform, or a city transit system. Trains exist. Tracks exist. Signaling exists. The hard part is making them work together, keeping them maintained, and getting people to ride.
+That said, some open questions are genuinely theoretical — whether Description Logic can faithfully represent perspectival semantics (§5), whether quality spaces for enterprise domains can be identified with enough rigor to ground geometric reasoning (Appendix A.5), and how grounded information flow composes at scale (Appendix A.7). These are research programs, not blockers: none of them must be resolved before useful infrastructure can be built, but all of them shape how far that infrastructure can eventually reach.
 
 ### What this is not
 
@@ -314,7 +314,7 @@ Monotonicity under extension is what distinguishes infrastructure from a project
 
 Traceability and governance artifacts must emerge from normal use. If producing an audit trail requires a separate documentation effort, it will be incomplete, stale, or both.
 
-In regulated industries, this is not optional. BCBS 239 [@bcbs2013] establishes principles for accurate, complete, and timely risk data aggregation; the ECB's RDARR Guide [@ecb2024] sharpens these into an explicit requirement for complete data lineage at the attribute level, from capture to final reporting. The choice is not whether to produce this evidence, but whether to produce it as a natural byproduct of a working semantic layer or as a standalone compliance artifact. The former serves discovery, governance, and audit simultaneously. The latter serves only auditors — the same investment, dramatically different return.
+In regulated industries, this is often not optional. For globally significant banks, BCBS 239 [@bcbs2013] establishes principles for accurate, complete, and timely risk data aggregation. In the euro area, the ECB's RDARR Guide [@ecb2024] sharpens these into an explicit requirement for complete data lineage at the attribute level, from capture to final reporting. (Other jurisdictions impose analogous but not identical requirements; the specifics vary.) The choice is not whether to produce this evidence, but whether to produce it as a natural byproduct of a working semantic layer or as a standalone compliance artifact. The former serves discovery, governance, and audit simultaneously. The latter serves only auditors — the same investment, dramatically different return.
 
 ### Federated evolution
 
@@ -340,15 +340,15 @@ Let the following sets be given:
 
 ### The interpretation function
 
-$\texttt{interprets} : A \times S \times C \times X \to B$
+$\texttt{interprets} : A \times S \times C \times X \rightharpoonup B$
+
+The function is *partial* — not every combination of agent, asset, concept, and context yields a binding. Gaps are meaningful: they represent interpretations that have not been made (or have been withdrawn).
 
 Each binding $b \in B$ carries metadata:
 
 - $\texttt{provenance}(b)$: who created it, when, and on what authority.
 - $\texttt{confidence}(b) \in \{\texttt{asserted}, \texttt{inferred}, \texttt{contested}\}$: the epistemic status.
 - $\texttt{scope}(b)$: the organizational boundary within which $b$ is valid.
-
-The function is partial — not every combination of agent, asset, concept, and context yields a binding. Gaps are meaningful: they represent interpretations that have not been made (or have been withdrawn).
 
 ### The abstraction order
 
@@ -357,6 +357,8 @@ Define a partial order $\leq$ on the set $\{\texttt{Intent}, \texttt{Concept}, \
 $\texttt{PhysicalAsset} \leq \texttt{LogicalModel} \leq \texttt{Concept} \leq \texttt{Intent}$
 
 This makes the "zooming" metaphor precise. Vertical navigation in §4 is movement along $\leq$. Multi-level reasoning independence (Property 1) is the requirement that reasoning at level $\ell$ does not require resolving to any $\ell' < \ell$.
+
+**Scoping note.** The four levels are not four additional domains. They are a *classification over* $S$ and $C$: every asset has a level (physical assets and logical models are both elements of $S$, distinguished by a level assignment $\lambda: S \cup C \to \{\texttt{Intent}, \texttt{Concept}, \texttt{LogicalModel}, \texttt{PhysicalAsset}\}$). Intent-level elements are concepts whose $\lambda$-value is $\texttt{Intent}$; logical models are assets whose $\lambda$-value is $\texttt{LogicalModel}$. The interpretation function operates *across* levels — a binding connects elements at different $\lambda$-values — but the function signature does not need to mention $\lambda$ explicitly because the level is a property of its arguments, not an independent parameter. A richer formalization might promote $\lambda$ to a first-class typing discipline; the present model treats it as metadata on $S$ and $C$ to keep the core function minimal.
 
 ### Properties as invariants
 
@@ -371,9 +373,11 @@ $\forall\, c \in C,\, s \in S: \quad \texttt{change}(\texttt{schema}(s)) \not\Ri
 $\forall\, c \in C: \; \{ s \in S \mid \exists\, b \in B: b.\text{concept} = c \wedge b.\text{asset} = s \} \text{ is enumerable}$
 $\forall\, s \in S: \; \{ c \in C \mid \exists\, b \in B: b.\text{asset} = s \wedge b.\text{concept} = c \} \text{ is enumerable}$
 
-**P3. Perspective coexistence.** No upper bound on the number of valid interpretations of a single asset:
+**P3. Perspective coexistence.** The system imposes no functional dependency from asset to binding. Distinct agents or contexts may independently bind the same asset to different concepts, and all resulting bindings are simultaneously valid:
 
-$\forall\, s \in S: \; |\{ b \in B \mid b.\text{asset} = s \}| \geq 0 \quad \text{(no uniqueness constraint)}$
+$\forall\, s \in S,\, a_1, a_2 \in A,\, c_1, c_2 \in C,\, x_1, x_2 \in X:\;$
+$\texttt{interprets}(a_1, s, c_1, x_1) = b_1 \;\wedge\; \texttt{interprets}(a_2, s, c_2, x_2) = b_2 \;\wedge\; (a_1, c_1, x_1) \neq (a_2, c_2, x_2)$
+$\implies \texttt{valid}(b_1) \wedge \texttt{valid}(b_2) \quad \text{(no uniqueness constraint on } s \text{)}$
 
 **P4. Monotonicity under extension.** Adding a binding does not invalidate existing bindings:
 
@@ -444,7 +448,7 @@ The critical insight is that the semantic layer is not a team's product. It is a
 
 If using the semantic layer is harder than not using it, it will die regardless of how elegant it is. The system must be the path of least resistance for data discovery, not an additional step imposed by governance.
 
-<!-- FIGURE 6: Convergence diagram. Three starting points (A: top-down, B: bottom-up, C: middle-out) shown as distinct entry arrows from different directions, all converging on the same central target: "Steady State" — a thin global sketch with federated domain implementations underneath. Each arrow labeled with its characteristic risk (A: adoption failure; B: semantic silos; C: island effect). The visual makes the key argument: the destination is the same, only the path differs. -->
+![Three starting strategies, one steady state. The choice is not permanent — it is a choice of entry point. Each route carries a characteristic risk.](figures/fig6-convergence.pdf)
 
 ---
 
@@ -476,7 +480,7 @@ The catch: that week depended on experts who understood both the data and the on
 
 ### The regulatory floor
 
-For regulated institutions, attribute-level lineage is not optional. BCBS 239 [@bcbs2013] sets the principles; the ECB's RDARR Guide [@ecb2024] makes the requirement explicit, demanding complete data lineage from capture to final reporting, common taxonomies, and auditable data quality controls. The question is not whether to build this capability, but whether to build it as infrastructure that serves discovery, governance, and audit simultaneously — or as a compliance artifact that serves only auditors. Same investment. Dramatically different return.
+For regulated institutions — particularly globally significant banks subject to BCBS 239 [@bcbs2013] and, in the euro area, the ECB's RDARR Guide [@ecb2024] — attribute-level lineage is a supervisory expectation, not a design choice. The specific requirements (common taxonomies, auditable data quality controls, complete lineage from capture to final reporting) vary by jurisdiction, but the direction is consistent. The question is not whether to build this capability, but whether to build it as infrastructure that serves discovery, governance, and audit simultaneously — or as a compliance artifact that serves only auditors. Same investment. Dramatically different return.
 
 ### What can go wrong
 
@@ -518,7 +522,7 @@ That is the value of the meaning stack.
 
 ### The argument in brief
 
-The gap between human intent and enterprise data is structured, multi-level, and perspectival. It cannot be closed by better metadata, better catalogs, or better search alone. Closing it requires an explicit semantic layer — a topology of typed relationships across levels of abstraction, domains, and perspectives — that satisfies six non-negotiable properties: multi-level reasoning independence, bidirectional traceability, multiple valid perspectives, monotonicity under extension, audit evidence as byproduct, and federated evolution. Every component needed to build this layer exists in production today. The challenge is integration, not research. Start with use cases that cross domain boundaries, invest in the thin global sketch that makes domains composable, and build a system that learns from the people who use it. The meaning stack is not a product to be purchased. It is a protocol to be adopted — and the organizations that adopt it first will spend their time on analysis, not plumbing.
+The gap between human intent and enterprise data is structured, multi-level, and perspectival. It cannot be closed by better metadata, better catalogs, or better search alone. Closing it requires an explicit semantic layer — a topology of typed relationships across levels of abstraction, domains, and perspectives — that satisfies six non-negotiable properties: multi-level reasoning independence, bidirectional traceability, multiple valid perspectives, monotonicity under extension, audit evidence as byproduct, and federated evolution. Every component needed to build this layer exists in production today. The challenge is primarily integration, not invention. Start with use cases that cross domain boundaries, invest in the thin global sketch that makes domains composable, and build a system that learns from the people who use it. The meaning stack is not a product to be purchased. It is a protocol to be adopted — and the organizations that adopt it first will spend their time on analysis, not plumbing.
 
 ---
 

@@ -1,0 +1,57 @@
+% Figure 6 — Convergence: three routes, one steady state
+\documentclass[border=10pt]{standalone}
+\input{tms-common}
+
+\begin{document}
+\begin{tikzpicture}[
+  route/.style={
+    draw=tmsgray, thick, rounded corners=3pt,
+    minimum width=2.8cm, minimum height=0.9cm,
+    font=\sffamily\small, text=tmsdarkblue, align=center, fill=white,
+  },
+  target/.style={
+    draw=tmsblue, very thick, rounded corners=5pt,
+    minimum width=4cm, minimum height=1.6cm,
+    font=\sffamily\small\bfseries, text=tmsdarkblue, align=center,
+    fill=tmslightblue,
+  },
+  detail/.style={
+    font=\sffamily\scriptsize, text=tmsgray, align=center,
+  },
+  risklabel/.style={
+    font=\sffamily\tiny\itshape, align=center,
+  },
+]
+
+% ── Steady state (center) ──
+\node[target] (ss) at (0, 0) {Steady State\\[2pt]
+  {\footnotesize\normalfont thin global sketch +}\\[-1pt]
+  {\footnotesize\normalfont federated domains}};
+
+% ── Three routes ──
+\node[route] (ra) at (-4.5, 4) {Route A\\[1pt]{\footnotesize Concept-First}};
+\node[route] (rb) at ( 4.5, 4) {Route B\\[1pt]{\footnotesize Asset-First}};
+\node[route] (rc) at ( 0,   5) {Route C\\[1pt]{\footnotesize Use-Case-First}};
+
+% ── Converging arrows ──
+\draw[tmsarrow blue, very thick]
+  (ra.south east) to[out=-30, in=150] (ss.north west);
+\draw[tmsarrow blue, very thick]
+  (rb.south west) to[out=-150, in=30] (ss.north east);
+\draw[tmsarrow blue, very thick]
+  (rc.south) -- (ss.north);
+
+% ── Risk labels on each arrow ──
+\node[risklabel, text=tmsred, rotate=30, anchor=south]
+  at (-2.8, 2.4) {adoption failure};
+\node[risklabel, text=tmsred, rotate=-30, anchor=south]
+  at (2.8, 2.4) {semantic silos};
+\node[risklabel, text=tmsred, anchor=east]
+  at (-0.15, 2.8) {island effect};
+
+% ── Subtitle ──
+\node[font=\sffamily\footnotesize\itshape, text=tmsgray]
+  at (0, -1.5) {The destination is the same. Only the path differs.};
+
+\end{tikzpicture}
+\end{document}

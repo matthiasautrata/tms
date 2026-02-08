@@ -1,0 +1,50 @@
+% Figure 4 — Frege's sense/reference: same referent, different senses
+\documentclass[border=10pt]{standalone}
+\input{tms-common}
+
+\begin{document}
+\begin{tikzpicture}[
+  sense/.style={
+    draw=tmsgray, thick, rounded corners=3pt,
+    minimum width=2.6cm, minimum height=0.9cm,
+    font=\sffamily\small, text=tmsdarkblue, align=center, fill=white,
+  },
+  source/.style={
+    draw=tmsgray, thick, rounded corners=3pt,
+    minimum width=3.2cm, minimum height=1cm,
+    font=\sffamily\small\bfseries, text=tmsdarkblue, align=center,
+    fill=tmslightorange,
+  },
+  agent/.style={
+    font=\sffamily\footnotesize\itshape, text=tmsgray,
+  },
+]
+
+% ── The single referent ──
+\node[source] (table) at (0, 0) {transactions};
+\node[font=\sffamily\footnotesize, text=tmsgray, below=2pt of table]
+  {one table (same reference)};
+
+% ── Three senses ──
+\node[sense, fill=tmslightblue]  (rev) at (-3.5, 3.5) {revenue};
+\node[sense, fill=tmslightblue]  (beh) at ( 0.0, 3.5) {customer\\behavior};
+\node[sense, fill=tmslightblue]  (exp) at ( 3.5, 3.5) {exposure};
+
+\node[font=\sffamily\footnotesize, text=tmsgray]
+  at (0, 4.5) {three senses (different interpretations)};
+
+% ── Interpretation arrows with agent labels ──
+\draw[tmsarrow blue, thick]
+  (table.north) -- (rev.south)
+  node[agent, midway, left, xshift=-3pt] {Finance};
+
+\draw[tmsarrow, thick, tmsorange]
+  (table.north) -- (beh.south)
+  node[agent, midway, right, xshift=3pt] {Marketing};
+
+\draw[tmsarrow, thick, tmsgreen]
+  (table.north) -- (exp.south)
+  node[agent, midway, right, xshift=3pt] {Risk};
+
+\end{tikzpicture}
+\end{document}
