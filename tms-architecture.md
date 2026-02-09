@@ -1,9 +1,9 @@
 ---
 title: "The Meaning Stack"
 subtitle: "Toward a Semantic Topology of Enterprise Data"
-author: Matthias Autrata
-date: 2026-02-07
-version: 0.3
+author: Data Publishing Team
+date: 2026-02-09
+version: 0.4
 bibliography: references.bib
 csl: chicago-author-date.csl
 reference-section-title: References
@@ -29,7 +29,7 @@ She knows immediately that this will be hard — not because the question is unu
 
 She needs transaction data from at least three systems. She needs pricing information that lives somewhere in a fourth. She needs cost allocation figures that she suspects exist but has never used. She needs to understand how "profitability" is calculated — risk-adjusted or gross? Per account, per client, or per household? Over what time horizon?
 
-She has tools. The bank spent heavily on a data catalog. There is a glossary. There are wikis that were current two years ago. Slack channels where someone once answered a similar question. None of these bridge the gap between what she has been asked and the data that would answer it.
+She has tools. The bank spent heavily on a data catalog. There is a glossary. There are wikis that were current two years ago. Discussion forums where someone once answered a similar question. None of these bridge the gap between what she has been asked and the data that would answer it.
 
 The catalog helps her find tables. But which tables? `TXN_DAILY_SNAP`, `TXN_MONTHLY_AGG`, `CUST_PRODUCT_XREF` — she can search, she can browse metadata, she can read column descriptions written by engineers who were thinking about storage, not about profitability. The descriptions tell her what the columns *contain*. They do not tell her what the columns *mean* in the context of her question.
 
@@ -63,7 +63,7 @@ Each step changes the nature of the problem. Step one is about clarifying what y
 
 ![The four translation levels. Each requires a different kind of reasoning; no single tool spans all four.](figures/fig1-translation-levels.pdf)
 
-No single tool spans all four. A data catalog handles step four well and step three partially. A business glossary touches step two but rarely with enough structure to reason over. Step one — clarifying intent — is almost entirely unsupported by current technology. The analyst performs it through conversation, intuition, and experience.
+No single tool spans all four: A data catalog handles step four well and step three partially. A business glossary touches step two but rarely with enough structure to reason over. Step one — clarifying intent — is almost entirely unsupported by current technology. The analyst performs it through conversation, intuition, and experience.
 
 ### The question evolves, not just refines
 
@@ -71,7 +71,7 @@ If the gap were merely large but static, it would be a one-time mapping problem.
 
 Refinement is narrowing within scope. The analyst starts with "profitability" and refines to "risk-adjusted return on lending products." The question gets sharper, but its shape is preserved.
 
-Evolution is different. Evolution is when the analyst discovers a dimension she did not anticipate. She learns that pricing varies by geography. Now profitability is geography-dependent. She needs geographic data she did not know she needed. The question has not narrowed — it has grown a new axis.
+Evolution is different. Evolution occurs when the analyst discovers a dimension she did not anticipate. She learns that pricing varies by geography. Now profitability is geography-dependent. She needs geographic data she did not know she needed. The question has not narrowed — it has grown a new axis.
 
 She discovers the distinction between product combinations (what clients hold) and product bundles (what the bank packages and markets). This distinction did not exist in her original question. It changes the structure of the analysis.
 
@@ -494,7 +494,7 @@ Every downstream artifact — every report, every dashboard, every model — tha
 
 ### The category change
 
-A top-10 NYC-based investment bank needed to assess insider risk: which employees, if compromised, could cause the most damage — and how much. The report required integrating employee entitlements, system and service dependencies (including cascading failure paths), business-function impact, and financial exposure estimates. Four domains, four source vocabularies, one question.
+A top-10 NYC-based investment bank needed to assess insider risk: which employees, if compromised, could cause the most damage — and how much? The report required integrating employee entitlements, system and service dependencies (including cascading failure paths), business-function impact, and financial exposure estimates. Four domains, four source vocabularies, one question.
 
 In this case, a conventional approach — build a new database, locate source data, design ETL pipelines, and produce reports — was estimated at about three months. A separate team used a knowledge graph that already integrated much of the relevant data and produced an initial useful version in under a week.[^insider] The semantic infrastructure was incomplete, and the result depended on expert practitioners who knew both the data and the ontology. The claim is directional, not universal: pre-existing semantic structure can materially shorten time-to-first-answer.
 
@@ -518,7 +518,7 @@ Any honest treatment of the semantic layer must name its failure modes before cl
 
 **Semantic drift without detection.** The meaning of a concept changes over time — through organizational change, through product evolution, through accumulated informal reinterpretation — but the formal model does not reflect the change. This is silent incompleteness at the semantic level, and it is the worst failure mode. It violates monotonicity: the system has changed in a way that invalidates existing structure without anyone authorizing or detecting the change. Cure: continuous validation that compares actual usage patterns against the formal model, surfacing divergence before it causes harm.
 
-**Adoption collapse.** The system works, but nobody uses it because Slack and tribal knowledge are easier. No property of the system survives if nobody uses it. Cure: design for the path of least resistance. The semantic layer must be where people naturally go when they have a data question, not where governance tells them to go.
+**Adoption collapse.** The system works, but nobody uses it because chat and tribal knowledge are easier. No property of the system survives if nobody uses it. Cure: design for the path of least resistance. The semantic layer must be where people naturally go when they have a data question, not where governance tells them to go.
 
 **AI hallucination from weak grounding.** Language models make confident, wrong statements about data because they lack access to semantic structure. This is a failure of multi-level reasoning independence — the model operates at the physical level (column names, table structures) without access to the concept level that gives those artifacts meaning. Without grounding, AI amplifies the very problem the meaning stack solves: plausible-sounding answers that are silently incomplete or wrong.
 
