@@ -6,7 +6,7 @@ Read `LLM.md` first — it defines the argument spine and working stance.
 
 ## Normative Sources
 
-1. `DRAFT.md` — the paper itself. Source of truth for all content.
+1. `tms-architecture.md` — the paper itself. Source of truth for all content.
 2. `references.bib` — every factual claim must trace here.
 3. `LLM.md` — argument spine, key intellectual moves, working stance.
 

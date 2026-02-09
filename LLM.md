@@ -55,7 +55,8 @@ The argument has a spine:
 ## Project Structure
 
 ```
-DRAFT.md          — the paper (normative)
+tms-architecture.md — the paper (normative)
+tms-engine.md       — implementation guide and phased delivery plan
 references.bib    — bibliography (BibTeX)
 CLAUDE.md         — entry point, constraints table
 LLM.md            — this file: argument spine, stance

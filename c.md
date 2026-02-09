@@ -1,6 +1,8 @@
 # Implementing Interpretation Bindings: Companion Technical Note
 
-**Purpose:** This companion note to `DRAFT.md` evaluates how the core TMS interpretation function maps to different graph database architectures. It focuses on tradeoffs in structural atomicity, query complexity, and naturalness of fit.
+**Status:** Archived companion note retained as prior design exploration.
+
+**Purpose:** This companion note to `tms-architecture.md` evaluates how the core TMS interpretation function maps to different graph database architectures. It focuses on tradeoffs in structural atomicity, query complexity, and naturalness of fit.
 
 **Scope:** This is a modeling and query-design note, not a production runbook. It does not cover indexing strategy, transaction tuning, backup/recovery, or access-control implementation details.
 
@@ -39,7 +41,7 @@ Canonical query set:
 
 ---
 
-## Formal Requirement (from `DRAFT.md`)
+## Formal Requirement (from `tms-architecture.md`)
 
 ```text
 interprets: A x S x C x X ⇀ B

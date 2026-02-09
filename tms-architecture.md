@@ -9,7 +9,7 @@ csl: chicago-author-date.csl
 reference-section-title: References
 ---
 
-**DRAFT v0.3 — Working Document**
+**v0.3 — Working Document**
 
 ---
 

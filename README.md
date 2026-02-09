@@ -10,10 +10,12 @@ Frame, motivate, and justify semantic layers that bridge human intent to physica
 
 | File | Purpose |
 |------|---------|
-| `DRAFT.md` | **The paper** — source of truth (v0.3) |
+| `tms-architecture.md` | **The paper** — source of truth (v0.3) |
+| `tms-engine.md` | Implementation guide for TMS-engine rollout |
 | `references.bib` | Bibliography (BibTeX, Chicago author-date) |
 | `CLAUDE.md` | LLM entry point — constraints, current state |
 | `LLM.md` | Argument spine, key moves, working stance |
+| `c.md` | Archived companion modeling note (kept for context) |
 | `Makefile` | Build: figures → paper |
 | `figures/` | Six TikZ figures (standalone .tex → .pdf) |
 | `chicago-author-date.csl` | Citation style for pandoc |

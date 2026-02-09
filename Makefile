@@ -1,5 +1,7 @@
-SRC      := DRAFT.md
-OUT      := TMS.pdf
+ARCH_SRC := tms-architecture.md
+ARCH_OUT := TMS.pdf
+ENG_SRC  := tms-engine.md
+ENG_OUT  := TMS-engine.pdf
 BIB      := references.bib
 CSL      := chicago-author-date.csl
 ENGINE   := xelatex
@@ -16,9 +18,15 @@ PANDOC_OPTS := --citeproc \
                -V citecolor=blue \
                -V urlcolor=blue
 
-# ── Main document ──
-$(OUT): $(SRC) $(BIB) $(CSL) $(FIGPDF)
-	pandoc $(SRC) $(PANDOC_OPTS) -o $@
+all: $(ARCH_OUT) $(ENG_OUT)
+
+# ── Main paper ──
+$(ARCH_OUT): $(ARCH_SRC) $(BIB) $(CSL) $(FIGPDF)
+	pandoc $(ARCH_SRC) $(PANDOC_OPTS) -o $@
+
+# ── TMS-engine guide ──
+$(ENG_OUT): $(ENG_SRC) $(BIB) $(CSL)
+	pandoc $(ENG_SRC) $(PANDOC_OPTS) -o $@
 
 # ── Figures (standalone TikZ → PDF) ──
 $(FIGDIR)/%.pdf: $(FIGDIR)/%.tex $(FIGDIR)/tms-common.tex
@@ -28,14 +36,29 @@ $(FIGDIR)/%.pdf: $(FIGDIR)/%.tex $(FIGDIR)/tms-common.tex
 figures: $(FIGPDF)
 
 # ── Alternate outputs ──
-html: $(SRC) $(BIB) $(CSL) $(FIGPDF)
-	pandoc $(SRC) --citeproc --standalone --mathjax -o TMS.html
+TMS.html: $(ARCH_SRC) $(BIB) $(CSL) $(FIGPDF)
+	pandoc $(ARCH_SRC) --citeproc --standalone --mathjax -o $@
 
-docx: $(SRC) $(BIB) $(CSL) $(FIGPDF)
-	pandoc $(SRC) --citeproc -o TMS.docx
+TMS-engine.html: $(ENG_SRC) $(BIB) $(CSL)
+	pandoc $(ENG_SRC) --citeproc --standalone --mathjax -o $@
+
+html: TMS.html TMS-engine.html
+
+TMS.docx: $(ARCH_SRC) $(BIB) $(CSL) $(FIGPDF)
+	pandoc $(ARCH_SRC) --citeproc -o $@
+
+TMS-engine.docx: $(ENG_SRC) $(BIB) $(CSL)
+	pandoc $(ENG_SRC) --citeproc -o $@
+
+docx: TMS.docx TMS-engine.docx
+
+engine: $(ENG_OUT)
+engine-html: TMS-engine.html
+engine-docx: TMS-engine.docx
 
 clean:
 	rm -f TMS.pdf TMS.html TMS.docx
+	rm -f TMS-engine.pdf TMS-engine.html TMS-engine.docx
 	rm -f $(FIGDIR)/*.pdf $(FIGDIR)/*.aux $(FIGDIR)/*.log
 
-.PHONY: html docx clean figures
+.PHONY: all html docx engine engine-html engine-docx clean figures
