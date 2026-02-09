@@ -1,5 +1,5 @@
 ---
-title: "TMS-engine (The Meaning Stack - Topology Meets Semantics)"
+title: "TMS(The Meaning Stack) Engine: A Pragmatic Path to Semantic Navigation"
 subtitle: "Architecture Decision and Delivery Plan"
 author: Matthias Autrata
 date: 2026-02-09
@@ -8,8 +8,6 @@ bibliography: references.bib
 csl: chicago-author-date.csl
 reference-section-title: References
 ---
-
-# TMS-engine Architecture: A Pragmatic Path to Semantic Navigation
 
 ## Executive Summary
 
