@@ -1,7 +1,7 @@
 ARCH_SRC := tms-architecture.md
 ARCH_OUT := TMS.pdf
-ENG_SRC  := tms-engine.md
-ENG_OUT  := TMS-engine.pdf
+DISC_SRC := tms-discovery.md
+DISC_OUT := TMS-discovery.pdf
 BIB      := references.bib
 CSL      := chicago-author-date.csl
 ENGINE   := xelatex
@@ -18,15 +18,15 @@ PANDOC_OPTS := --citeproc \
                -V citecolor=blue \
                -V urlcolor=blue
 
-all: $(ARCH_OUT) $(ENG_OUT)
+all: $(ARCH_OUT) $(DISC_OUT)
 
 # ── Main paper ──
 $(ARCH_OUT): $(ARCH_SRC) $(BIB) $(CSL) $(FIGPDF)
 	pandoc $(ARCH_SRC) $(PANDOC_OPTS) -o $@
 
-# ── TMS-engine guide ──
-$(ENG_OUT): $(ENG_SRC) $(BIB) $(CSL)
-	pandoc $(ENG_SRC) $(PANDOC_OPTS) -o $@
+# ── Discovery companion ──
+$(DISC_OUT): $(DISC_SRC) $(BIB) $(CSL)
+	pandoc $(DISC_SRC) $(PANDOC_OPTS) -o $@
 
 # ── Figures (standalone TikZ → PDF) ──
 $(FIGDIR)/%.pdf: $(FIGDIR)/%.tex $(FIGDIR)/tms-common.tex
@@ -39,26 +39,26 @@ figures: $(FIGPDF)
 TMS.html: $(ARCH_SRC) $(BIB) $(CSL) $(FIGPDF)
 	pandoc $(ARCH_SRC) --citeproc --standalone --mathjax -o $@
 
-TMS-engine.html: $(ENG_SRC) $(BIB) $(CSL)
-	pandoc $(ENG_SRC) --citeproc --standalone --mathjax -o $@
+TMS-discovery.html: $(DISC_SRC) $(BIB) $(CSL)
+	pandoc $(DISC_SRC) --citeproc --standalone --mathjax -o $@
 
-html: TMS.html TMS-engine.html
+html: TMS.html TMS-discovery.html
 
 TMS.docx: $(ARCH_SRC) $(BIB) $(CSL) $(FIGPDF)
 	pandoc $(ARCH_SRC) --citeproc -o $@
 
-TMS-engine.docx: $(ENG_SRC) $(BIB) $(CSL)
-	pandoc $(ENG_SRC) --citeproc -o $@
+TMS-discovery.docx: $(DISC_SRC) $(BIB) $(CSL)
+	pandoc $(DISC_SRC) --citeproc -o $@
 
-docx: TMS.docx TMS-engine.docx
+docx: TMS.docx TMS-discovery.docx
 
-engine: $(ENG_OUT)
-engine-html: TMS-engine.html
-engine-docx: TMS-engine.docx
+discovery: $(DISC_OUT)
+discovery-html: TMS-discovery.html
+discovery-docx: TMS-discovery.docx
 
 clean:
 	rm -f TMS.pdf TMS.html TMS.docx
-	rm -f TMS-engine.pdf TMS-engine.html TMS-engine.docx
+	rm -f TMS-discovery.pdf TMS-discovery.html TMS-discovery.docx
 	rm -f $(FIGDIR)/*.pdf $(FIGDIR)/*.aux $(FIGDIR)/*.log
 
-.PHONY: all html docx engine engine-html engine-docx clean figures
+.PHONY: all html docx discovery discovery-html discovery-docx clean figures

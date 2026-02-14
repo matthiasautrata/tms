@@ -56,12 +56,13 @@ The argument has a spine:
 
 ```
 tms-architecture.md — the paper (normative)
-tms-engine.md       — implementation guide and phased delivery plan
+tms-discovery.md    — discovery as navigation in interpretation space (exploratory)
 references.bib    — bibliography (BibTeX)
 CLAUDE.md         — entry point, constraints table
 LLM.md            — this file: argument spine, stance
 Makefile           — build: figures → paper
 figures/           — TikZ source for six figures
+archive/           — prior explorations (c.md: tech comparison; tms-engine.md: delivery plan)
 ```
 
 ## Relationship to Other Projects
