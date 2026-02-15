@@ -52,7 +52,9 @@ The mechanism for navigating this space is approximate nearest-neighbor search, 
 
 This parallels the "fractal nature of discovery" described in the TMS paper: broad exploration at upper levels, progressive refinement as you zoom in. The HNSW hierarchy makes this computationally efficient, not just metaphorically apt.
 
-Prior work in the Semantipolis project (`~/src/dcon/semantipolis`) validated the hybrid approach: HNSW for fuzzy proximity (flesh) combined with SKOS/LinkML taxonomies for authoritative structure (skeleton). Key learning: neither pure neural nor pure symbolic search is sufficient alone. The taxonomy constrains the embedding, preventing drift and providing auditability. The embedding enables fuzzy discovery, handling "I don't know exactly what I'm looking for."
+Prior work in the Semantipolis project validated the hybrid approach: HNSW for fuzzy proximity combined with SKOS/LinkML taxonomies for authoritative structure. Neither pure neural nor pure symbolic search is sufficient alone. The taxonomy constrains the embedding, preventing drift and providing auditability. The embedding enables fuzzy discovery, handling "I don't know exactly what I'm looking for."
+
+This yields a general design principle worth naming: **frame and body**. The frame is the curated, authoritative structure — taxonomies, typed relationships, authored mappings. It is rigid, load-bearing, deliberately placed: it defines what *can* exist and how things relate. The body is the adaptive, similarity-based layer — embeddings, proximity graphs, usage-weighted connections. It is continuous, navigable, what you actually move through: it captures what *activates* for a given query. Neither is subordinate. Frame without body is exposed scaffolding: it can only find what has been explicitly connected, and it fails on any formulation its authors did not anticipate. Body without frame collapses: it surfaces plausible-looking associations with no auditability, no correction mechanism, and no way to distinguish a genuine semantic relationship from an embedding artifact. The frame provides the constraints within which the body operates; the body provides the navigability that the frame alone cannot achieve.
 
 ---
 
@@ -108,7 +110,7 @@ The initial seed `i₀` is rarely precise enough to resolve to a single answer. 
 
 **Social knowledge.** Other agents' bindings in the same neighborhood are visible. "Two colleagues in your group recently worked with the HELOC delinquency dataset in a Basel III context." This is not surveillance — it is reporting what exists nearby in interpretation space. The same proximity mechanism that finds assets finds collaborators and precedent.
 
-**Structured alternatives from the taxonomy.** The skeleton provides *systematic* alternatives, not just nearest neighbors. "You said conforming loans. Sibling concepts: jumbo, ARM, HELOC. Parent: residential mortgage products." Skeleton knowledge enriches flesh-based search with the relational structure of the domain.
+**Structured alternatives from the taxonomy.** The frame provides *systematic* alternatives, not just nearest neighbors. "You said conforming loans. Sibling concepts: jumbo, ARM, HELOC. Parent: residential mortgage products." Frame knowledge enriches body-based navigation with the relational structure of the domain.
 
 Each interaction sharpens the embedding. The user says "no, not retail — commercial." That's a correction vector: `i₁ = i₀ + δ`. The refinement loop is gradient descent through interpretation space, steered by human judgment. The trajectory `i₀ → i₁ → i₂ → …` *is* the fractal nature of discovery made computable.
 
@@ -127,7 +129,7 @@ There is a clean boundary between two fundamentally different regimes:
 The handoff point is a *confirmed set of concept-asset bindings* — an agreed, explicit set of evaluated `interprets` tuples. Once this exists, the remaining steps are deterministic:
 
 1. **Concept set is fixed.** The dialogue produced an agreed set of concepts from the taxonomy.
-2. **Concept-to-logical-asset mappings are authoritative.** These are skeleton bindings — explicit, authored, curated.
+2. **Concept-to-logical-asset mappings are authoritative.** These are frame bindings — explicit, authored, curated.
 3. **The logical assets form a subgraph.** Tables, relationships (foreign keys, join paths), attributes.
 4. **Coverage is a graph problem.** Find the minimal subgraph that covers all required concepts — a Steiner tree or minimum spanning subgraph over the schema graph.
 5. **SQL generation is template expansion.** The covering graph *is* the FROM/JOIN clause. The concepts determine SELECT and WHERE. Aggregation follows from context (reporting period, grouping dimensions).
@@ -135,6 +137,8 @@ The handoff point is a *confirmed set of concept-asset bindings* — an agreed, 
 No LLM is needed at this stage. No fuzziness. The covering graph is the query plan expressed in domain terms, and its translation to SQL is mechanical.
 
 This has a direct implication for error diagnosis: if the generated SQL is wrong, the bug is almost never in generation — it is in the interpretation that preceded it. Fix the bindings; the SQL fixes itself.
+
+The phase boundary is not just a theoretical claim. Prior experimental work tested this architecture on 24 business questions spanning multiple domains: the deterministic side — coverage analysis and SQL generation from confirmed concept-asset bindings — produced zero errors. Every failure traced to the interpretation side: ambiguous concepts, missing bindings, incomplete coverage. This is the expected pattern if the boundary is correctly placed. It also implies that investment should concentrate on the interpretation side, where the hard problems live, rather than on generation, which is mechanical once the bindings are right.
 
 ---
 
@@ -174,4 +178,4 @@ The left side converges toward a point in interpretation space. The right side c
 - **Context formalization.** Context remains the least specified parameter. At minimum: purpose, regulatory regime, time horizon, audience. But the boundaries are unclear.
 - **Cold start.** The space is only useful once populated with enough bindings. Initial seeding strategy — import from existing catalogs? Bootstrap from schema metadata? — needs design.
 - **Correction dynamics.** How exactly does `iₙ₊₁ = iₙ + δ` work? Is δ a vector in the same space? A re-embedding from updated parameters? This is mechanically underspecified.
-- **Relation to Semantipolis.** The skeleton/flesh architecture in Semantipolis is a partial implementation of this design. Reconciling the two — or designating one as the implementation of the other — is an open coordination question.
+- **Relation to prior work.** The frame/body architecture validated in the Semantipolis project is a partial implementation of this design. The key ideas — hybrid symbolic/neural navigation, structured embeddings with layer tags, materialized proximity graphs, the phase boundary between fuzzy interpretation and deterministic computation — have been absorbed into this document. See `tms-implementation.md` for the current architectural resolution, which unifies frame and body into a single meaning graph.
