@@ -71,6 +71,17 @@ The materialization policy (eager, lazy, batch, event-driven) is a tunable opera
 
 Staleness is handled explicitly: the `as_of` and `model_version` columns make it visible, not hidden. This is better than live HNSW walking, where the current index state has no audit trail.
 
+### Directionality as a semantic property
+
+Edges in TMS are not uniformly directional. Some are inherently directed (`broader`, `derivedFrom`, `supersedes`), while others are naturally undirected ("concepts are semantically near").
+
+ANN output is top-k candidate generation and is therefore directional by construction (`A -> B` does not guarantee `B -> A`). The PoC treats this as a two-step process:
+
+1. Keep raw ANN results as directed candidate edges.
+2. Materialize semantic meaning edges with an explicit directionality policy (`directed`, `undirected`, or `mutual`).
+
+For undirected materialization, canonicalize node pairs (`min(src,dst)`, `max(src,dst)`) to avoid duplicate `(A,B)` / `(B,A)` edges. This keeps graph traversal semantics stable while preserving raw ANN behavior for diagnostics.
+
 ### Multi-resolution without HNSW layers
 
 The one capability HNSW layers provided "for free" was multi-resolution navigation — coarse similarity at upper layers, fine-grained at lower layers. Option 4 reconstructs this explicitly: materialize edges at multiple distance thresholds, or add a `resolution` tag. Unlike HNSW layers, these resolution levels carry *domain meaning* ("same concept family" vs "same general domain" vs "loosely related") rather than being algorithmic artifacts.
@@ -105,6 +116,8 @@ Meaning edges are materialized similarity:
 meaning_edges (
     src             uri not null,
     dst             uri not null,
+    relation_type   text not null,  -- broader|derived|similar|...
+    directionality  text not null,  -- directed|undirected|mutual
     distance        float not null,
     model_version   text not null,
     as_of           timestamptz not null default now(),
@@ -113,11 +126,15 @@ meaning_edges (
 )
 ```
 
+This is a sketch, not a final DDL contract: the key point is to encode edge semantics explicitly so traversal logic can treat directed and undirected relations correctly.
+
 Concept hierarchy (authored edges) lives in a standard adjacency structure with SKOS-typed relations, generated from LinkML (§4).
 
 ### URIs as identity fabric
 
 Every entity — agent, asset, concept, context — is identified by URI. This is not an RDF commitment. It is the minimal identity scheme that works across organizational boundaries without central coordination: each domain mints URIs in its own namespace, and cross-domain references compose without collision. URIs are the federation protocol at the identity level.
+
+Important caveat: URI assignment solves identifier collision, not entity resolution. Cross-system co-reference still depends on external anchors and identity services (for example LEI, MDM, ER), represented as explicit, auditable identity bindings. See §9 in this document and Appendix B.5 in `tms-architecture.md`.
 
 ### Question-specific query routing
 
@@ -198,10 +215,303 @@ If most queries are single-hop ("what does revenue mean in this context?"), recu
 
 The PoC should:
 
-1. Implement the interpretation events and meaning edges tables in Postgres.
-2. Define a small concept hierarchy (10–20 concepts) in LinkML, spanning at least two domains.
-3. Materialize derived edges from an embedding model.
-4. Write 5–10 representative queries: direct lookups, perspective comparisons, recursive traversals, similarity-based discovery.
-5. Measure where recursive CTEs become painful. That's the signal for whether the query layer needs Datalog.
+1. Select a small cross-domain slice and define competency questions first (Route C, use-case-first).
+2. Build the initial concept graph (10–20 concepts) from those questions in LinkML.
+3. Implement the interpretation events and meaning edges tables in Postgres.
+4. Materialize derived edges from an embedding model.
+5. Write 5–10 representative queries tied directly to the competency questions: direct lookups, perspective comparisons, recursive traversals, similarity-based discovery.
+6. Measure where recursive CTEs become painful. That's the signal for whether the query layer needs Datalog.
 
 The prediction: recursive CTEs will fight on covering-graph queries across perspective hierarchies. When they do, the migration path is clear — swap the query layer to Datahike while keeping the materialized meaning-edges pattern. The pattern is the insight; the engine is interchangeable.
+
+---
+
+## 7. Domain and Competency Questions First
+
+Before deciding PoC depth, make the domain slice and competency questions explicit. This keeps the implementation anchored to analyst work rather than to available tooling.
+
+### Domain slice card (one page)
+
+For each candidate slice, capture:
+
+- **Decision surface**: what business decision this slice must support.
+- **In-scope domains**: at least two domains with a real boundary.
+- **Primary agents**: whose interpretations must coexist.
+- **Primary contexts**: why the question is being asked (regulatory, risk, campaign, etc.).
+- **In-scope assets**: the initial systems/tables expected to matter.
+- **Boundary concepts**: the thin shared sketch (for example Party/Product/Event/Contract/Location).
+- **Out-of-scope assumptions**: explicit exclusions to control drift.
+
+### Competency question template
+
+Use short, analyst-language questions, each represented as a CQ card:
+
+```
+CQ-ID:
+Question (natural language):
+Decision supported:
+Primary agent(s):
+Primary context(s):
+Expected answer shape (metric, dimensions, grain):
+Required concepts (must-have):
+Likely adjacent concepts (discovery candidates):
+Candidate assets (initial guess):
+Done when (verifiable acceptance statement):
+```
+
+### Quality bar for the first CQ set
+
+For the first 8–12 questions, ensure the set includes:
+
+1. At least one question requiring recursive traversal across concept relations.
+2. At least one question where two agents validly disagree (to exercise perspective coexistence).
+3. At least one question where context changes the answer shape.
+4. At least one question that starts ambiguous and requires discovery before resolution.
+
+This is the minimum needed to test whether the architecture is exercising the real TMS problem rather than only the lookup case.
+
+### Starter draft: domain slice + first CQ set (10)
+
+Use this as a concrete starting point to replace placeholders and force early realism.
+
+#### Domain slice card: Retail banking cards - delinquency, interventions, and reporting
+
+- **Decision surface**: Reduce avoidable charge-offs without creating compliance or customer-treatment risk in campaigns.
+- **In-scope domains**:
+  - Credit risk and servicing (delinquency, hardship, collections).
+  - Marketing and customer engagement (offers, suppression, channel strategy).
+  - Finance and regulatory reporting (loss forecasting, complaint/fairness oversight).
+- **Primary agents**: Risk analytics, Marketing analytics, Finance control, Compliance/Fair lending.
+- **Primary contexts**:
+  - Month-end loss forecasting.
+  - Campaign planning and suppression decisions.
+  - Regulatory/fairness review.
+  - Daily operations monitoring.
+- **In-scope assets (initial)**:
+  - `account_status_daily`, `delinquency_status_history`, `payment_events`.
+  - `campaign_exposure`, `offer_decision_log`, `contact_center_events`.
+  - `complaint_cases`, `customer_segment_snapshot`, `portfolio_dim`.
+  - `concept_catalog`, `concept_asset_bindings`, `meaning_edges`.
+- **Boundary concepts**:
+  - Party, Account, Product, Portfolio, Campaign, Offer, Contact Event.
+  - Delinquency Event, Hardship Enrollment, Complaint Event, Policy Rule.
+  - Segment, Region, Time Window, Agent Perspective, Definition Version.
+- **Out-of-scope assumptions**:
+  - No real-time decisioning in PoC; batch/as-of analysis only.
+  - No full causal attribution for treatment effects; descriptive + comparative only.
+  - No enterprise master-data unification beyond URI-level identity linking.
+
+#### First CQ set (analyst-language)
+
+**CQ-01**
+
+- **Question**: Which card portfolios had the largest month-over-month increase in accounts rolling from current to 30+ DPD?
+- **Decision supported**: Where to increase collections capacity.
+- **Primary agent(s)**: Risk analytics, Finance control.
+- **Primary context(s)**: Month-end risk review.
+- **Expected answer shape**: Roll-rate metric by month x portfolio x region.
+- **Required concepts**: Account, Delinquency Bucket, Portfolio, Time Period, Region.
+- **Candidate assets**: `account_status_daily`, `delinquency_status_history`, `portfolio_dim`.
+- **Done when**: Top portfolios and roll-rate deltas reconcile to control totals within agreed tolerance.
+
+**CQ-02**
+
+- **Question**: How many accounts that received retention offers entered 30+ DPD within 45 days?
+- **Decision supported**: Offer suppression and targeting adjustments.
+- **Primary agent(s)**: Marketing analytics, Risk analytics.
+- **Primary context(s)**: Campaign performance review.
+- **Expected answer shape**: Cohort conversion-style rate by campaign x segment x channel.
+- **Required concepts**: Offer, Campaign Exposure, Account, Delinquency Event, Time Window.
+- **Candidate assets**: `campaign_exposure`, `offer_decision_log`, `delinquency_status_history`.
+- **Done when**: Cohort logic is reproducible for the last three campaigns.
+
+**CQ-03**
+
+- **Question**: Where do Risk and Marketing disagree on who counts as an "active customer" for card growth reporting?
+- **Decision supported**: KPI definition governance and reconciliation.
+- **Primary agent(s)**: Risk analytics, Marketing analytics, Finance control.
+- **Primary context(s)**: Quarterly KPI governance.
+- **Expected answer shape**: Set-difference counts and exemplar records by segment.
+- **Required concepts**: Party, Account, Activity Event, Definition Version, Agent Perspective.
+- **Candidate assets**: `customer_activity_facts`, `account_status_daily`, `definition_registry`.
+- **Done when**: Disagreement set is explicit with definition clauses and impact counts.
+
+**CQ-04**
+
+- **Question**: For delinquent accounts, what is complaint rate by segment for regulatory reporting vs campaign planning?
+- **Decision supported**: Compliance filing quality and campaign guardrails.
+- **Primary agent(s)**: Compliance, Marketing analytics.
+- **Primary context(s)**: Regulatory review and campaign planning.
+- **Expected answer shape**:
+  - Regulatory context: mandated segments and filing grain.
+  - Campaign context: operational microsegments and channel grain.
+- **Required concepts**: Complaint Event, Delinquency Bucket, Segment, Context.
+- **Candidate assets**: `complaint_cases`, `delinquency_status_history`, `customer_segment_snapshot`.
+- **Done when**: Same base population can be rendered into both context-specific answer shapes with traceability.
+
+**CQ-05**
+
+- **Question**: Starting from "payment stress", which downstream concept clusters (fees, reversals, hardship, delinquency) are transitively related, and where are data gaps?
+- **Decision supported**: Monitoring expansion and ontology refinement.
+- **Primary agent(s)**: Risk analytics.
+- **Primary context(s)**: Concept-model refinement sprint.
+- **Expected answer shape**: Recursive traversal paths + concept clusters + unmapped concept list.
+- **Required concepts**: Concept, Meaning Edge, Relation Type, Resolution.
+- **Candidate assets**: `meaning_edges`, `concept_catalog`, `concept_asset_bindings`.
+- **Done when**: Depth-bounded traversal produces ranked paths and explicit unmapped concepts.
+
+**CQ-06**
+
+- **Question**: What early signals most often appear in the 30 days before first-time 60+ DPD, including signals we do not currently model?
+- **Decision supported**: Feature backlog prioritization.
+- **Primary agent(s)**: Risk modeling.
+- **Primary context(s)**: Discovery and feature ideation.
+- **Expected answer shape**: Ranked candidate signals with lift/confidence and support counts.
+- **Required concepts**: Event Sequence, Delinquency Transition, Time Lead, Account.
+- **Candidate assets**: `transaction_events`, `payment_events`, `delinquency_status_history`.
+- **Done when**: Candidate list includes effect size and false-positive estimate for review.
+
+**CQ-07**
+
+- **Question**: Do offer-suppression rules reduce offer rates disproportionately for protected-class proxy segments?
+- **Decision supported**: Fairness risk triage and rule adjustments.
+- **Primary agent(s)**: Compliance/Fair lending, Marketing analytics.
+- **Primary context(s)**: Pre-launch policy review.
+- **Expected answer shape**: Rate deltas and confidence intervals by proxy segment.
+- **Required concepts**: Offer Decision, Segment Proxy, Policy Rule, Account.
+- **Candidate assets**: `offer_decision_log`, `policy_rule_versions`, `customer_segment_snapshot`.
+- **Done when**: Disparity report is attributable to specific rule versions.
+
+**CQ-08**
+
+- **Question**: Which delinquency definitions are overridden by regional teams, and how do overrides change reported roll rates?
+- **Decision supported**: Definition governance and override policy.
+- **Primary agent(s)**: Central risk governance, regional risk leads.
+- **Primary context(s)**: Monthly governance review.
+- **Expected answer shape**: Override matrix + metric deltas by region.
+- **Required concepts**: Perspective Hierarchy, Definition Override, Delinquency Bucket, Region.
+- **Candidate assets**: `definition_registry`, `override_events`, `delinquency_metrics_mart`.
+- **Done when**: Inherited vs overridden outputs are comparable for all regions in scope.
+
+**CQ-09**
+
+- **Question**: Which delinquent customers contacted in the last 14 days still received outbound acquisition offers?
+- **Decision supported**: Operational control remediation.
+- **Primary agent(s)**: Operations control, Marketing operations.
+- **Primary context(s)**: Daily control monitoring.
+- **Expected answer shape**: Incident count and customer/account list by campaign x channel x region.
+- **Required concepts**: Contact Event, Campaign Exposure, Delinquency Status, Party, Channel.
+- **Candidate assets**: `contact_center_events`, `campaign_exposure`, `account_status_daily`, `consent_registry`.
+- **Done when**: Incident list is reproducible and categorized by root-cause pattern.
+
+**CQ-10**
+
+- **Question**: Which concepts near "financial hardship" moved most between embedding model versions, and which CQ answers changed because of it?
+- **Decision supported**: Embedding release go/no-go.
+- **Primary agent(s)**: Data science, Risk analytics.
+- **Primary context(s)**: Model release review.
+- **Expected answer shape**: Edge-drift metrics + impacted CQ IDs.
+- **Required concepts**: Concept, Meaning Edge, Model Version, CQ Dependency.
+- **Candidate assets**: `meaning_edges`, `cq_concept_dependencies`, `model_release_log`.
+- **Done when**: Drift report links concept movement to measurable CQ output changes.
+
+Coverage check against quality bar:
+
+1. Recursive traversal: CQ-05.
+2. Valid agent disagreement: CQ-03 and CQ-08.
+3. Context-dependent answer shape: CQ-04.
+4. Ambiguous/discovery-first question: CQ-06.
+
+---
+
+## 8. Scope Depth Decision: Concepts-to-Tables or End-to-End SQL
+
+After the first CQ set is drafted, decide PoC depth explicitly.
+
+### Scope A: Concepts -> Tables (semantic coverage PoC)
+
+Goal: prove interpretation-side value first.
+
+Artifacts:
+
+- CQ cards linked to concept graph nodes.
+- Interpretation bindings with provenance/confidence metadata.
+- Bidirectional traceability queries (concept -> assets and asset -> concepts).
+- Initial meaning-edge materialization and traversal behavior.
+
+### Scope B: Concepts -> Tables -> SQL (deterministic boundary PoC)
+
+Goal: test the phase boundary from fuzzy interpretation to deterministic computation.
+
+Additional artifacts:
+
+- Coverage-graph construction from confirmed bindings.
+- Deterministic query assembly from coverage subgraph.
+- Repeatable evaluation on a fixed CQ suite.
+
+### Decision gates (indicative, not contractual)
+
+Use these as steering signals, not hard pass/fail criteria:
+
+- If concept churn across CQ revisions remains high, stay in Scope A.
+- If CQ answer shapes stabilize and mappings are mostly agreed, move to Scope B.
+- If most value comes from discovery/refinement conversations, deepen Scope A before adding SQL generation.
+- If disputes shift from "what does this mean?" to "is this the right computed result?", move to Scope B.
+- If identity resolution is unresolved for CQ-critical joins, defer Scope B and keep focus on Scope A + identity anchoring.
+
+In short: choose Scope A to learn the semantics; choose Scope B to verify the phase boundary.
+
+---
+
+## 9. Skeptical Risk Register (PoC-critical)
+
+Two risks can invalidate otherwise good PoC results. Treat them as first-class evaluation items, not side notes.
+
+### Risk 1: Phase boundary failure ("perfectly wrong SQL")
+
+The boundary from fuzzy interpretation (LLM/vector candidate generation) to deterministic SQL is the most fragile point in the stack. If confirmed bindings are wrong, SQL can be internally correct and still semantically wrong.
+
+Primary failure modes:
+
+- False-confidence confirmation: low-quality bindings marked as settled.
+- Hidden coverage gaps: required concepts missing from the coverage graph.
+- Premature determinization: unresolved ambiguity collapsed too early.
+
+Controls for the PoC:
+
+1. Require binding state transitions (`candidate -> reviewed -> asserted|contested`) with agent and provenance metadata.
+2. Gate SQL generation on coverage checks: every CQ-required concept must map to at least one asserted binding.
+3. Block deterministic query assembly when contested bindings remain on CQ-critical paths; emit an explicit "insufficient semantic certainty" outcome instead.
+4. Always emit an explanation bundle with each query run:
+   - concept path used,
+   - bindings selected/excluded,
+   - unresolved or contested nodes.
+
+PoC evidence that this risk is controlled:
+
+- Inject at least one known-bad binding and verify that the gate blocks or degrades output to a non-deterministic warning path.
+- For each CQ in scope, record binding precision/recall against a reviewed mini-gold set before enabling SQL generation.
+
+### Risk 2: Identity prerequisite failure ("identity gap swallows meaning gap")
+
+TMS assumes identifiable agents, assets, and concepts; cross-system analysis additionally depends on entity identity being sufficiently resolved. If identity is weak, semantic interpretation quality cannot compensate.
+
+This aligns with the architecture paper's position in `tms-architecture.md` Appendix B.5: identity is a prerequisite layer and should be represented as explicit, auditable bindings rather than implicit assumptions.
+
+Primary failure modes:
+
+- Cross-system joins on local IDs that are not truly co-referent.
+- Silent mixing of entity scopes (legal entity vs business unit vs household).
+- One-size-fits-all identity assertions applied outside their valid context.
+
+Controls for the PoC:
+
+1. Treat identity outputs (LEI, MDM, ER services) as external inputs, not as solved by TMS.
+2. Represent identity assertions as first-class records with agent/context/confidence/provenance, parallel to interpretation bindings.
+3. Mark each CQ as `identity-critical` or `identity-light`; for identity-critical CQs, require an approved anchor strategy before cross-asset joins.
+4. Support context-scoped identity equivalence (role-based), and surface conflicts instead of auto-merging.
+
+PoC evidence that this risk is controlled:
+
+- Maintain a small identity test pack (known same-entity and known different-entity pairs) and run it before CQ evaluations.
+- For every CQ result using cross-system joins, publish the identity assumptions and unresolved conflicts as part of the audit output.
