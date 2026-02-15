@@ -2,8 +2,8 @@
 title: "Discovery as Navigation in Interpretation Space"
 subtitle: "From User Intent to Deterministic Query — Implementation Ideas"
 author: Data Publishing Team
-date: 2026-02-13
-version: 0.1
+date: 2026-02-15
+version: 0.2
 status: exploratory
 bibliography: references.bib
 csl: chicago-author-date.csl
@@ -45,12 +45,11 @@ Given a candidate embedding scheme for interpretation tuples, the space of all e
 - **Gaps** between clusters reveal where perspectives diverge — exactly the places where semantic conflict lives.
 - **Density** indicates consensus: a dense region means many agents, in many contexts, have converged on similar interpretations.
 
-The mechanism for navigating this space is approximate nearest-neighbor search, specifically HNSW (Hierarchical Navigable Small World graphs). HNSW is a good structural fit because its layered index mirrors the abstraction hierarchy we need:
+The mechanism for navigating this space is approximate nearest-neighbor (ANN) search. Any performant ANN implementation — HNSW, IVF, graph-based, tree-based — serves as a candidate generator: given a query vector, return the k nearest points. The choice of index is an engineering decision, not an architectural one. What matters is what happens *after* candidates are returned.
 
-- **Upper layers** are coarse clusters — "mortgage lending," "trading operations," "regulatory reporting." These correspond to broad conceptual neighborhoods.
-- **Lower layers** are fine-grained — specific assets, specific contexts, specific agents. Descending the index is descending the abstraction hierarchy.
+A tempting but incorrect move is to treat the internal structure of the ANN index as semantically meaningful — for instance, reading HNSW's hierarchical layers as an abstraction hierarchy where upper layers are "coarse concepts" and lower layers are "fine-grained details." This is a category error. HNSW layer topology is an artifact of the indexing algorithm: nodes are assigned to layers by exponentially decaying probability to achieve logarithmic search time. The correlation between layer position and semantic resolution is incidental, not structural. Walking layer 3 vs layer 0 means "sparser subgraph" not "coarser meaning."
 
-This parallels the "fractal nature of discovery" described in the TMS paper: broad exploration at upper levels, progressive refinement as you zoom in. The HNSW hierarchy makes this computationally efficient, not just metaphorically apt.
+Multi-resolution navigation — the ability to explore at different levels of semantic granularity — is a real requirement (it parallels the "fractal nature of discovery" described in the TMS paper). But it must be reconstructed explicitly rather than borrowed from index internals. The implementation document (`tms-implementation.md`) resolves this through materialized meaning edges with domain-meaningful resolution tags: edges at different distance thresholds carry labels like "same concept family," "same domain," or "loosely related." Unlike HNSW layers, these resolution levels carry domain semantics and are inspectable, versionable, and queryable.
 
 Prior work in the Semantipolis project validated the hybrid approach: HNSW for fuzzy proximity combined with SKOS/LinkML taxonomies for authoritative structure. Neither pure neural nor pure symbolic search is sufficient alone. The taxonomy constrains the embedding, preventing drift and providing auditability. The embedding enables fuzzy discovery, handling "I don't know exactly what I'm looking for."
 
@@ -96,7 +95,7 @@ Each row is a *slice* through the same space. No new machinery — just which di
 
 The concept parameter deserves special attention. Because concept is not a single node but a region in taxonomy space, even "fixed" has width. Searching with concept pinned to "mortgage exposure" implicitly includes nearby concepts: "secured lending," "collateral valuation," "delinquency." The taxonomy backbone provides controlled fuzziness — broadening or narrowing is movement along the taxonomy, not a parameter change.
 
-**Sparsity matters.** The space is high-dimensional and mostly empty. Real interpretations cluster because most agents never touch most assets. The useful structure lives in the clusters and the gaps between them. This argues for approximate nearest-neighbor (HNSW) over exhaustive search, and it means embedding quality matters most at cluster boundaries — exactly where it is hardest to get right.
+**Sparsity matters.** The space is high-dimensional and mostly empty. Real interpretations cluster because most agents never touch most assets. The useful structure lives in the clusters and the gaps between them. This argues for approximate nearest-neighbor search over exhaustive search — the index is a performance optimization, not a semantic structure — and it means embedding quality matters most at cluster boundaries, exactly where it is hardest to get right.
 
 ---
 
@@ -122,7 +121,7 @@ Each interaction sharpens the embedding. The user says "no, not retail — comme
 
 There is a clean boundary between two fundamentally different regimes:
 
-**Before the boundary** — interpretation. Fuzzy, probabilistic, human-in-the-loop. Embeddings, HNSW, dialogue, LLM. The user and the system are collaboratively resolving what the question means and what data is relevant.
+**Before the boundary** — interpretation. Fuzzy, probabilistic, human-in-the-loop. Embeddings, ANN candidate generation, dialogue, LLM. The user and the system are collaboratively resolving what the question means and what data is relevant.
 
 **After the boundary** — computation. Deterministic, mechanical, auditable. Graph algorithms, coverage analysis, SQL generation. The question is resolved; what remains is assembling the answer.
 
@@ -178,4 +177,4 @@ The left side converges toward a point in interpretation space. The right side c
 - **Context formalization.** Context remains the least specified parameter. At minimum: purpose, regulatory regime, time horizon, audience. But the boundaries are unclear.
 - **Cold start.** The space is only useful once populated with enough bindings. Initial seeding strategy — import from existing catalogs? Bootstrap from schema metadata? — needs design.
 - **Correction dynamics.** How exactly does `iₙ₊₁ = iₙ + δ` work? Is δ a vector in the same space? A re-embedding from updated parameters? This is mechanically underspecified.
-- **Relation to prior work.** The frame/body architecture validated in the Semantipolis project is a partial implementation of this design. The key ideas — hybrid symbolic/neural navigation, structured embeddings with layer tags, materialized proximity graphs, the phase boundary between fuzzy interpretation and deterministic computation — have been absorbed into this document. See `tms-implementation.md` for the current architectural resolution, which unifies frame and body into a single meaning graph.
+- **Relation to prior work.** The frame/body architecture validated in the Semantipolis project is a partial implementation of this design. The key ideas — hybrid symbolic/neural navigation, materialized proximity graphs, the phase boundary between fuzzy interpretation and deterministic computation — have been absorbed into this document. An earlier version of this section treated HNSW index layers as a source of multi-resolution semantic structure; this was a category error corrected in the implementation architecture. See `tms-implementation.md` for the current resolution: ANN is opaque candidate generation, similarity results are materialized as explicit meaning edges with domain-meaningful resolution tags, and frame and body unify into a single graph whose edges differ in provenance and confidence rather than in kind.

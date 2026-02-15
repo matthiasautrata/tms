@@ -21,7 +21,7 @@ Three candidate architectures were evaluated and rejected:
 
 **CozoDB** offered walkable HNSW layers via Datalog virtual relations — the most theoretically direct implementation. Rejected: the project is effectively unmaintained, making it an unacceptable single point of failure.
 
-**Datahike + Proximum** (replikativ ecosystem) offered Clojure-native Datalog with HNSW via a coherent, actively maintained stack. The similarity layer, however, is black-box top-k search — no graph topology access. Rejected for the prototype, though it remains a viable migration target if recursive query patterns prove central.
+**Datahike + Proximum** (replikativ ecosystem) offered Clojure-native Datalog with HNSW via a coherent, actively maintained stack. The similarity layer, however, is black-box top-k search — no graph topology access. Proximum has since shipped officially (v0.1.5, January 2026) with a documented Clojure and Java API; the public interface confirms the assessment (`prox/search` returns ranked ID/distance pairs, with no layer traversal or graph topology access). Rejected for the prototype, though it remains a viable migration target if recursive query patterns prove central — the replikativ ecosystem (Datahike for Datalog, Proximum for ANN, Scriptum for full-text, konserve for pluggable storage) is now a shipping stack rather than a speculative one.
 
 **Postgres + pgvector + middleware** offered operational safety but pushed all interesting logic — recursive traversal, perspective-hierarchy resolution — into application code, disconnecting it from the query language.
 
