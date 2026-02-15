@@ -10,24 +10,27 @@ Frame, motivate, and justify semantic layers that bridge human intent to physica
 
 | File | Purpose |
 |------|---------|
-| `tms-architecture.md` | **The paper** — source of truth (v0.3) |
-| `tms-engine.md` | Implementation guide for TMS-engine rollout |
+| `tms-architecture.md` | **The paper** — source of truth (v0.4) |
+| `tms-discovery.md` | Discovery as navigation in interpretation space (v0.2, exploratory) |
+| `tms-implementation.md` | Implementation architecture: derived meaning graph, PoC design (v0.1, working draft) |
 | `references.bib` | Bibliography (BibTeX, Chicago author-date) |
-| `CLAUDE.md` | LLM entry point — constraints, current state |
-| `LLM.md` | Argument spine, key moves, working stance |
-| `c.md` | Archived companion modeling note (kept for context) |
-| `Makefile` | Build: figures → paper |
-| `figures/` | Six TikZ figures (standalone .tex → .pdf) |
+| `CLAUDE.md` | Claude Code entry point (points to AGENTS.md) |
+| `AGENTS.md` | LLM context: argument spine, constraints, stance, project structure |
+| `Makefile` | Build: figures, paper, companion docs |
+| `figures/` | TikZ figures (standalone .tex → .pdf) |
 | `chicago-author-date.csl` | Citation style for pandoc |
+| `archive/` | Prior explorations (c.md, tms-engine.md, tms-implementation_1.md) |
 
 ## Building
 
 ```
-make figures   # compile TikZ → PDF (requires MacTeX)
-make           # compile full paper via pandoc
-make clean     # remove build artifacts
+make figures        # compile TikZ → PDF (requires MacTeX)
+make                # compile all three documents via pandoc
+make discovery      # compile discovery companion only
+make implementation # compile implementation companion only
+make clean          # remove build artifacts
 ```
 
 ## Status
 
-v0.3. All sections drafted. Three QC passes integrated. Figures implemented in TikZ, awaiting first compilation. Ready for final polish and build testing.
+Architecture paper v0.4, discovery companion v0.2, implementation companion v0.1. All sections drafted. Figures implemented in TikZ, awaiting first compilation. Ready for final polish and build testing.
