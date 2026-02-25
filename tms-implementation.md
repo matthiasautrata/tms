@@ -54,7 +54,7 @@ Option 4 goes further: it builds a unibody. There is one graph. Its edges differ
 | Lifecycle | Changed by governance process | Recomputed on embedding change |
 | Examples | `broader`, `partitive`, `derivedFrom` | "these concepts are 0.12 apart in embedding space" |
 
-Both kinds are rows in the same graph. Both carry provenance. Both participate in the same recursive queries. The distinction between curated structure and discovered similarity is a *metadata property of edges*, not an *architectural boundary between subsystems*. 
+Both kinds are rows in the same graph. Both carry provenance. Both participate in the same recursive queries. The distinction between curated structure and discovered similarity is a *metadata property of edges*, not an *architectural boundary between subsystems*.[^bipartite-convergence] 
 
 This is cleaner than any of the rejected options. It is also more honest: the original duality named something real (two modes of knowledge), but its reification as two data structures was an implementation assumption, not a theoretical requirement. The interpretation function `interprets(agent, asset, concept, context) → binding` doesn't care whether the edges it traverses were authored by a taxonomist or materialized by an embedding model. It cares that they are explicit, auditable, and queryable.
 
@@ -515,3 +515,37 @@ PoC evidence that this risk is controlled:
 
 - Maintain a small identity test pack (known same-entity and known different-entity pairs) and run it before CQ evaluations.
 - For every CQ result using cross-system joins, publish the identity assumptions and unresolved conflicts as part of the audit output.
+
+---
+
+## Footnotes
+
+[^bipartite-convergence]: **Convergent evidence from agentic memory research.** Pavlyshyn (2026) arrives at a structurally similar architecture from the orthogonal problem of modeling humanlike agent memory. Starting from the limitations of RDF triples and progressing through hypergraphs and metagraphs, he concludes that a *bipartite layered graph* — where edges are promoted to first-class nodes (E-nodes) that can themselves be connected and queried — is the practical substrate that approximates metagraph expressiveness on conventional databases. This is structurally isomorphic to TMS's `meaning_edges` table: both treat the relationship between two entities as a reified, inspectable row rather than an opaque arc.
+
+    Three points of convergence are worth noting. First, the bipartite framing validates the reification choice independently: it is not a Postgres workaround but a principled response to the need for queryable, composable relationships. Second, Pavlyshyn's multipartite extension — where Layer 3 "S-nodes" group Layer 2 hyperedge-nodes into subgraph-level structures — maps loosely to TMS's `context` parameter in `interprets(agent, asset, concept, context)`. If organizational perspectives were reified as S-nodes rather than plain context identifiers, cross-perspective structural analysis (overlap, inheritance, conflict) would become directly queryable. Whether this is in scope for TMS is an open question. Third, the article hints at integrating temporal learning — graph structure evolving as the agent accumulates experience — which is consistent with TMS's event-sourced interpretation bindings and the `as_of` / `model_version` columns on meaning edges, though TMS does not yet specify how accumulated bindings should feed back into edge weights.
+
+    The article's principal gap is that it treats all edges as binary presence/absence and does not address edge weight as a semantic primitive. In TMS, `distance` on derived edges and `confidence` on interpretation bindings are first-class properties that participate in traversal decisions — a concept near a target but low-confidence is treated differently from one that is distant but asserted. The bipartite structure is necessary but not sufficient: without weights, the graph cannot express degrees of relevance, and traversal becomes depth-first rather than meaning-first.
+
+    Source: Volodymyr Pavlyshyn, "From Triples to Metagraphs: Modeling Humanlike Agentic Memory with Complex Graph Structures," Medium, February 2026. <https://volodymyrpavlyshyn.medium.com/from-triples-to-metagraphs-modeling-humanlike-agentic-memory-with-complex-graph-structures-fa4e71e47bb7>
+
+---
+
+## Appendix: Tool Radar
+
+*Loose collection of tools flagged as potentially relevant to TMS. Not evaluated, not endorsed — just noted here so they don't get lost.*
+
+**LadybugDB** (<https://ladybugdb.com>) — Active continuation of the Kùzu embedded graph database (Kùzu itself came up independently in earlier architecture evaluation for its Cypher support and embedded deployment model). LadybugDB is the live successor project and deserves evaluation before any PoC commit on the query layer.
+
+Pavlyshyn (2026b) demonstrates the full TMS unibody graph expressed natively in LadybugDB/Kùzu Cypher. Three findings are directly relevant:
+
+*Schema-level bipartite enforcement.* Two polymorphic rel tables — `CONNECTS (FROM EntityNode TO edge-node types)` and `BINDS (FROM edge-node types TO EntityNode)` — enforce the bipartite constraint at write time, not by convention. Any entity-to-entity direct arc is rejected at insert. TMS implements the same structure in Postgres by convention; LadybugDB would enforce it by schema.
+
+*Meta layer for reified contexts.* The schema's `layer: 'meta'` with `kind: 'edge-ref'` nodes enables relations-about-relations directly queryable in Cypher. This is a concrete implementation path for the open question in footnote [^bipartite-convergence]: if TMS's `context` parameter needs to participate in graph traversal (e.g., context subsumption, perspective inheritance), reifying it as a meta-layer entity rather than a scalar URI is the natural move in this model.
+
+*Temporal soft-expiry uniformly on edge-nodes.* `learned_at`/`expired_at` on every edge-node (not just entity nodes) produces the same historical-state pattern as TMS's `as_of`/`model_version` on `meaning_edges`, but with a uniform query idiom across all node types rather than per-column filters.
+
+The traversal idiom `(Entity)-[:CONNECTS]->(EdgeNode)-[:BINDS]->(Entity)` with Cypher variable-length paths would handle TMS's recursive traversal patterns more naturally than Postgres recursive CTEs — directly relevant to the PoC's central empirical question (§6). Source: Volodymyr Pavlyshyn, "Semantic Spacetime in LadybugDB: Hypergraphs, Metagraphs, and Memory — Without Leaving Cypher," Medium, February 2026. <https://volodymyrpavlyshyn.medium.com/semantic-spacetime-in-ladybugdb-hypergraphs-metagraphs-and-memory-without-leaving-cypher-b753bf7e8464>
+
+**Pometry** (<https://www.pometry.com>) — Graph analytics library, likely relevant if TMS's event-sourced interpretation bindings ever require temporal graph analysis (e.g., how perspective disagreements evolve over time, or which concept clusters gain/lose centrality across binding history).
+
+**Prometheux** — Flagged by a colleague; not yet evaluated. To be described when more detail is available.
