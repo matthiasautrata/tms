@@ -20,7 +20,7 @@ The current implementation realizes the Derived Meaning Graph (Option 4, `tms-im
 - LinkML — single source of truth for schema DDL
 - Factor graphs — ranked neighbor computation over the meaning graph
 
-The `interprets(agent, asset, concept, context) → binding` function runs. The stack resolves concepts to assets and traverses the meaning graph.
+The `interprets(agent, asset, concept, context) → binding` function runs. The stack resolves concepts to assets and traverses the meaning graph. In the implementation, `resolve()` is the operational entry point for this function: it takes an intent and an agent/context, runs the state machine described in §5, and returns either a confirmed binding or a structured gap report. `resolve()` is not a separate concept — it is the concrete realization of `interprets` as an executable pipeline.
 
 **The gap:** TMS resolves *what* maps to *what*, under *which perspective*. It does not yet describe *how assets compose into an answer*, how governance constraints apply to that composition, or how to surface the result to an analyst or LLM without bypassing the semantic layer.
 
@@ -80,6 +80,10 @@ Each level is a *transformation*, not a replacement. The conceptual structure pe
 - Not a conventional pipeline. The state machine advances linearly through levels today, but each stage accumulates into the same object rather than handing off to the next. The full transformation history is always present.
 - Not a traditional query plan. Physical choices are determined by TMS binding resolution and rule weights, not query cost estimation.
 - Not a query-only structure. The AAG describes the answer — what entities, relationships, and data are relevant to the question. SQL is one output. An explanation, a visualization schema, or a confidence report are equally valid projections of the same graph.
+
+### Relationship to the architecture's abstraction order
+
+The architecture paper (`tms-architecture.md §7`) defines a four-level abstraction order: Intent → Concept → LogicalModel → PhysicalAsset. The AAG refines this by splitting the architecture's single "Concept" level into two distinct stages — Conceptual (Level 1, lexical concept anchoring: identifying which domain terms apply) and Ontological (Level 2, formal expansion: resolving relationships, domain coverage, and derivation constraints among those terms). This split reflects an operational reality: anchoring a term to a concept in the taxonomy and then reasoning over that concept's ontological relationships are different computations, benefit from different rule types (term-governance rules vs. domain-coverage rules), and fail in different ways. The four-level architecture is the correct theoretical structure; the five-level AAG is its operational realization.
 
 ### Relationship to QCS
 
@@ -143,7 +147,7 @@ This design is specified at two levels of abstraction, each with its own compone
 
 ### 3.1 Two separation axes
 
-**Data axis — the meaning graph.** The abstract model is a labeled directed graph with two node classes (entities and relationships) and three edge provenances (authored, derived, asserted). What varies is the storage and query engine:
+**Data axis — the meaning graph.** The abstract model is a labeled directed graph with two node classes (entities and relationships) and three edge provenances (authored, derived, asserted). What varies is the storage and query engine. `tms-implementation.md §2` establishes the **frame-and-body** structure of this graph: the frame (authored edges — curated hierarchies, typed relations, explicit mappings) is load-bearing and deliberate; the body (derived edges — ANN-materialized similarity, inferred relations) is continuous and navigable. The unified meaning graph is a *unibody*: both edge types are rows in the same table, distinguished by provenance and confidence metadata, participating in the same recursive queries. This design builds on that foundation.
 
 | Concern | Abstract model | Current impl. | Alternatives |
 |---------|---------------|---------------|--------------|

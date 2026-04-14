@@ -125,7 +125,7 @@ There is a clean boundary between two fundamentally different regimes:
 
 **After the boundary** — computation. Deterministic, mechanical, auditable. Graph algorithms, coverage analysis, SQL generation. The question is resolved; what remains is assembling the answer.
 
-The handoff point is a *confirmed set of concept-asset bindings* — an agreed, explicit set of evaluated `interprets` tuples. Once this exists, the remaining steps are deterministic:
+The handoff point is a *confirmed set of concept-asset bindings* — an agreed, explicit set of evaluated `interprets` tuples. Once this exists, the remaining steps are deterministic. The ANN-based candidate generation described in §3–§5 operates as the `fetch_candidates()` step within the `LayerTransformer` of the Abstract Answer Graph pipeline specified in `tms-design.md §5`: ANN surfaces proximity-based candidates; the AAG's rule layer then filters, scores, and promotes them through successive abstraction levels. The two approaches are complementary, not competing — embedding-space navigation handles the fuzzy, human-in-the-loop interpretation side; the AAG handles the deterministic refinement once the intent is sufficiently resolved.
 
 1. **Concept set is fixed.** The dialogue produced an agreed set of concepts from the taxonomy.
 2. **Concept-to-logical-asset mappings are authoritative.** These are frame bindings — explicit, authored, curated.

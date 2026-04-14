@@ -3,13 +3,13 @@ title: "The Meaning Stack"
 subtitle: "Toward a Semantic Topology of Enterprise Data"
 author: Data Publishing Team
 date: 2026-02-09
-version: 0.4
+version: 0.5
 bibliography: references.bib
 csl: chicago-author-date.csl
 reference-section-title: References
 ---
 
-**v0.3 — Working Document**
+**v0.5 — Working Document**
 
 ---
 
@@ -244,7 +244,7 @@ What this convergence does not address is the problem this paper is about. Metri
 
 The rapid proliferation itself creates a new problem. Metric definitions in one platform do not compose with those in another. Semantic objects in one warehouse are opaque to another's agent interface. Interchange initiatives — notably the Open Semantic Interchange effort — have emerged specifically to address this fragmentation, evidence that the interoperability problem described in this paper is now reproducing at the semantic layer itself. The gap has not been closed. It has migrated one level up.
 
-The integrated loop from intent through concepts to logical models to physical schema, with bidirectional traceability across all levels, remains undelivered. The components are no longer just individually proven — they are being composed into metric layers and agent-grounding patterns. But the composition addresses lookup, not exploration. It addresses agreed-upon meaning, not contested or evolving meaning. Integration remains the hard part — and the metric-layer convergence has sharpened rather than resolved the question of what, exactly, integration requires.
+The integrated loop from intent through concepts to logical models to physical schema, with bidirectional traceability across all levels, has been demonstrated in principle but not yet delivered at scale. The components are no longer just individually proven — they are being composed into metric layers and agent-grounding patterns. But the composition addresses lookup, not exploration. It addresses agreed-upon meaning, not contested or evolving meaning. Integration remains the hard part — and the metric-layer convergence has sharpened rather than resolved the question of what, exactly, integration requires. The companion design document (`tms-design.md`) shows how three of the gaps identified here can be closed: progressive refinement of answers through abstraction levels addresses the exploration problem; layer-scoped rules provide the constraint enforcement that metric layers lack; and grounding LLM context in resolved semantic structure rather than raw schema addresses the AI trustworthiness problem described below. The principles are those of this paper; the mechanisms are engineering choices that follow.
 
 And there is one gap that cuts deeper than integration. Most tools assume a single canonical meaning per data asset, so multi-perspective interpretation is weakly supported. This is less a product bug than a limitation in dominant representation standards. RDF [@w3c2014rdf], the foundation of most linked data and knowledge graph implementations, is optimized for assertions: "X is true." It can represent interpretations — "X means Y to agent Z in context C" — but perspective is usually encoded as an added meta-layer. Named graphs, RDF-star [@w3c2023rdfstar], reification, and property graphs can all represent contextual meaning, with tradeoffs in verbosity, query complexity, tooling support, and inferential power.
 
@@ -296,7 +296,7 @@ What these approaches do not capture is prospective semantics: what things *are*
 
 Without semantic grounding, AI assistants operating on enterprise data face a specific and predictable failure mode: they make confident, plausible, wrong statements. A language model asked about "customer profitability" will generate SQL that looks reasonable but may join the wrong tables, confuse product types, or miss an entire system. It does this not because the model is bad, but because it has no access to the semantic structure that a human expert carries in her head — the structure the meaning stack is designed to make explicit and machine-navigable.
 
-The semantic layer is not competing with AI. It is the substrate that makes AI trustworthy on enterprise data. Semantic grounding enables language models to navigate typed relationships with provenance — the same structure a human expert uses, made machine-traversable — rather than relying on column name similarity and training priors.
+The semantic layer is not competing with AI. It is the substrate that makes AI trustworthy on enterprise data. Semantic grounding enables language models to navigate typed relationships with provenance — the same structure a human expert uses, made machine-traversable — rather than relying on column name similarity and training priors. The operational principle is resolution before generation: the semantic structure resolves intent to context before any language model sees it, ensuring that AI operates on validated, rule-filtered, confidence-ranked content rather than on raw schema artifacts. This principle — resolve first, generate second — is the semantic layer's contribution to AI trustworthiness; the engineering mechanism for injecting resolved context into language-model prompts is detailed in the companion design document.
 
 ---
 
@@ -384,6 +384,8 @@ Define a partial order $\leq$ on the set $\{\texttt{Intent}, \texttt{Concept}, \
 $\texttt{PhysicalAsset} \leq \texttt{LogicalModel} \leq \texttt{Concept} \leq \texttt{Intent}$
 
 This makes the "zooming" metaphor precise. Vertical navigation in §4 is movement along $\leq$. Multi-level reasoning independence (Property 1) is the requirement that reasoning at level $\ell$ does not require resolving to any $\ell' < \ell$.
+
+**Progressive and cumulative refinement.** Movement along the abstraction order has a structural property relevant to the integration question raised in §5: refinement at each level *accumulates* rather than *replaces*. When an intent is resolved through the concept layer, the resulting conceptual structure persists through logical and physical resolution — it is not discarded once a more concrete level is reached. Each level transforms and specializes the representation, but the full provenance of the transformation remains traceable. This is not an implementation detail; it is a consequence of bidirectional traceability (P2) applied to multi-level resolution. If physical resolution could discard the conceptual structure that motivated it, P2 would fail — there would be no path from the physical artifact back to the concept it serves. The accumulation property is what makes progressive refinement (§4) architecturally sound rather than merely a description of analyst behavior.
 
 **Scoping note.** The four levels are not four additional domains. They are a *classification over* $S$ and $C$: every asset has a level (physical assets and logical models are both elements of $S$, distinguished by a level assignment $\lambda: S \cup C \to \{\texttt{Intent}, \texttt{Concept}, \texttt{LogicalModel}, \texttt{PhysicalAsset}\}$). Intent-level elements are concepts whose $\lambda$-value is $\texttt{Intent}$; logical models are assets whose $\lambda$-value is $\texttt{LogicalModel}$. The interpretation function operates *across* levels — a binding connects elements at different $\lambda$-values — but the function signature does not need to mention $\lambda$ explicitly because the level is a property of its arguments, not an independent parameter. A richer formalization might promote $\lambda$ to a first-class typing discipline; the present model treats it as metadata on $S$ and $C$ to keep the core function minimal.
 
@@ -522,7 +524,7 @@ Any honest treatment of the semantic layer must name its failure modes before cl
 
 **Adoption collapse.** The system works, but nobody uses it because chat and tribal knowledge are easier. No property of the system survives if nobody uses it. Cure: design for the path of least resistance. The semantic layer must be where people naturally go when they have a data question, not where governance tells them to go.
 
-**AI hallucination from weak grounding.** Language models make confident, wrong statements about data because they lack access to semantic structure. This is a failure of multi-level reasoning independence — the model operates at the physical level (column names, table structures) without access to the concept level that gives those artifacts meaning. Without grounding, AI amplifies the very problem the meaning stack solves: plausible-sounding answers that are silently incomplete or wrong.
+**AI hallucination from weak grounding.** Language models make confident, wrong statements about data because they lack access to semantic structure. This is a failure of multi-level reasoning independence — the model operates at the physical level (column names, table structures) without access to the concept level that gives those artifacts meaning. Without grounding, AI amplifies the very problem the meaning stack solves: plausible-sounding answers that are silently incomplete or wrong. The correction — resolving semantic context before presenting it to a language model, so that generation operates on validated content rather than raw schema — follows directly from the resolution-before-generation principle stated in §5.
 
 These failure modes are not speculative. They are drawn from decades of experience with enterprise data management. Each has known mitigations. The purpose of listing them is not to discourage investment but to ensure that investment is directed at the real risks rather than the imagined ones.
 
@@ -536,7 +538,7 @@ She starts at the concept level. "Product profitability" leads her to a structur
 
 Navigating from "revenue" she discovers that the new segment uses a pricing model she has not seen before. The system surfaces it — not because someone anticipated her question, but because the concept of "pricing model" is connected to "revenue" in the shared vocabulary, and the new model was added when the product team mapped their domain. She follows the link. Her question grows a dimension she did not anticipate. This is the system working as intended.
 
-She traces concepts to logical models, logical models to physical tables. She checks quality profiles and access permissions. The traceability is bidirectional — she can see what concepts each table serves, and what tables each concept requires. Coverage gaps are visible, not silent.
+She traces concepts to logical models, logical models to physical tables. She checks quality profiles and access permissions. The traceability is bidirectional — she can see what concepts each table serves, and what tables each concept requires. Coverage gaps are visible, not silent. At each step, the resolution accumulates: the conceptual structure that motivated her query persists as context through physical binding, and the full provenance of how she arrived at each table is preserved.
 
 Her question evolved through interaction with the structure. Her final analysis shares perhaps half its concepts with her initial question. But the evolution took a day, not a week. She spent her time on analysis — on understanding profitability, not on finding and reconciling data.
 
@@ -552,7 +554,7 @@ The gap between human intent and enterprise data is structured, multi-level, and
 
 ---
 
-*This paper is upstream of any specific implementation or standards choice. It frames the problem and establishes the principles. Specific architectural proposals, technology evaluations, and implementation strategies follow in companion documents.*
+*This paper is upstream of any specific implementation or standards choice. It frames the problem and establishes the principles. Architectural proposals, including the Abstract Answer Graph, layer-scoped rules, and Graph-RAG integration, are developed in the companion design document (`tms-design.md`). Implementation status and build details are documented in `tms-implementation.md`.*
 
 ---
 

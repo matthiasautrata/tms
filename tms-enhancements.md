@@ -1,8 +1,10 @@
 # TMS Rule Layer & Factor Graph Architecture — Dialog Transcript
 
+> **Source material for `tms-design.md`.** This is a working transcript; architectural recommendations here are superseded by the normative design document unless explicitly retained. The implementation phases proposed in this transcript (§"Implementation Path (Revised)") are superseded by the seven-phase plan in `tms-design.md §10`.
+
 **Date:** April 2026  
 **Participants:** Matthias (User), Qwen3.6 (Assistant)  
-**Context:** Extension of TMS (The Meaning Stack) with business rules, factor graphs, and Text2SQL integration. Reference document: `TMS.pdf` (v0.3, 2026-02-09).
+**Context:** Extension of TMS (The Meaning Stack) with business rules, factor graphs, and Text2SQL integration. Reference document: `TMS.pdf` (v0.5, 2026-02-09).
 
 ---
 
