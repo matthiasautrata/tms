@@ -1,8 +1,8 @@
 # Queryable Schema for TMS: TypeDB vs Datahike vs F-logic
 
-**Status**: exploratory — personal experiment design  
-**Date**: 2026-03-22  
-**Context**: Companion to `tms-implementation.md`. Investigates whether schema-in-the-deductive-space changes TMS's representational power, or merely its ergonomics.
+**Status**: exploratory — personal experiment design
+**Date**: 2026-03-22 (updated 2026-04-14 with §4: replikativ ecosystem assessment)
+**Context**: Companion to `tms-implementation.md`. Investigates whether schema-in-the-deductive-space changes TMS's representational power, or merely its ergonomics. §4 extends the assessment to the replikativ ecosystem (Datahike + Stratum + Proximum + Yggdrasil) as a coherent TMS platform.
 
 ---
 
@@ -668,6 +668,125 @@ disagrees('risk_analytics', 'marketing', ?Asset, ?Concept) ?
 
 ---
 
+## 4. The Replikativ Ecosystem as a Coherent TMS Platform
+
+### The question this section answers
+
+The preceding sections treat Datahike, TypeDB, and F-logic as independent systems. Datahike, however, is not a standalone database — it is one component of the **replikativ ecosystem**, a set of JVM libraries sharing copy-on-write semantics and a common branching protocol (Yggdrasil). The other components are directly relevant to TMS:
+
+| Component | Role | TMS relevance |
+|---|---|---|
+| Datahike | Immutable Datalog database | Semantic layer: concepts, bindings, meaning graph, taxonomy |
+| Stratum | Columnar SQL engine with PostgreSQL wire protocol | Tabular computation layer, SQL access to ecosystem data |
+| Proximum | HNSW vector search with versioning | Discovery/similarity layer, ANN candidate generation |
+| Scriptum | Full-text search | Text-based discovery, glossary, documentation search |
+| Yggdrasil | Branching protocol for coordinated snapshots | Coordinated versioning across all layers |
+| konserve | Pluggable key-value store (File, LMDB, S3, JDBC, Redis, IndexedDB) | Storage backend abstraction |
+
+The question: can TMS be built within this ecosystem, and does Datalog solve the problems that the current Postgres+LinkML implementation handles awkwardly?
+
+### Datahike's JDBC backend — what it actually means
+
+Datahike stores its datom log via konserve, which offers a JDBC storage backend. This is frequently misread as "Datahike can query SQL databases." It cannot. What JDBC gives you is **storage**: konserve serializes Datahike's internal index structures into a JDBC-compatible store. The data is there, but it is in Datahike's binary format — you cannot issue SQL against it. Query remains Datalog, always.
+
+This is not a limitation for TMS. It is the right separation: Datahike manages the *semantic* layer (what things mean), and SQL manages the *physical* data layer (what the numbers are). These are different data with different access patterns. The semantic layer needs graph traversal and recursive inference; the physical layer needs aggregate queries and joins over large datasets. Datahike is designed for the former; Snowflake and Databricks are designed for the latter.
+
+### Stratum — the SQL bridge
+
+Stratum is the ecosystem's answer to SQL access. It is a columnar analytical engine that speaks the PostgreSQL wire protocol — any SQL client, BI tool, or ORM can connect directly. It is not a general-purpose database; it is optimized for analytical workloads on columnar data with SIMD acceleration and copy-on-write tables. Benchmarks show it competitive with DuckDB on analytical workloads.
+
+For TMS, Stratum fills a specific role: it provides SQL access to *ecosystem-internal* tabular data. If TMS materializes intermediate results — cached query plans, derived tables, coverage analysis outputs, AAG snapshots — Stratum makes these queryable via SQL without leaving the ecosystem. This is an optimization, not a requirement: the same data could be materialized in Snowflake or Databricks if operational preference dictates.
+
+### Proximum — beyond the prototype assessment
+
+The implementation document (`tms-implementation.md §1`) assessed Proximum (v0.1.5) as "black-box top-k search — no graph topology access." This remains accurate: the API returns ranked ID/distance pairs, and HNSW layer topology is an indexing artifact, not a semantic structure (as `tms-discovery.md §3` argues). But Proximum has since matured in ways that matter:
+
+- **Versioned snapshots** with git-like branching via the same copy-on-write mechanism as Datahike. A vector index state is reproducible and branchable — experiment with different embedding strategies, merge or discard.
+- **Chunked edge storage** with structural sharing. Branching is O(1), not O(n) — a versioned index does not copy the full graph.
+- **Java and Clojure API** with collection protocols. Integration into JVM applications is idiomatic.
+- **Spring AI and LangChain4j integrations.** Standard AI/ML frameworks connect natively.
+
+Critically, the implementation document's frame-and-body design — where ANN results are *materialized* into explicit meaning edges in the Datahike graph — is not weakened by Proximum being opaque. The materialization step is what provides semantics, auditability, and queryability. Proximum generates candidates; Datahike stores the results as first-class data. The two compose cleanly because neither tries to be the other.
+
+### Yggdrasil — coordinated versioning
+
+Yggdrasil is the branching protocol that ties the ecosystem together. It provides coordinated snapshots across Datahike, Stratum, Proximum, and Scriptum. In TMS terms: you can snapshot the entire semantic state — concept hierarchy, interpretation bindings, vector indices, full-text indices — as a single coherent version. Branch, modify, revert.
+
+This directly serves TMS's temporal requirements. Interpretation bindings are temporal by nature ("valid as of Q3 2025 under Basel III"). In Datahike alone, transaction-scoped `as-of` queries serve this. Yggdrasil extends it to the full stack: a named version pins the state of *all* layers — semantic, vector, and text — to a single point in time.
+
+### Does Datalog solve TMS's harder problems?
+
+**The problems Datalog addresses well:**
+
+1. **Recursive graph traversal.** Transitive `broader`, coverage graph analysis, meaning graph propagation — all are natural Datalog rules. Compare to the Postgres implementation, where these require recursive CTEs or application-level iteration.
+
+2. **Schema-as-data.** The `:db/ident` system means schema facts and data facts coexist in the same store and query language. Q1–Q3 in §2 demonstrate this. The implementation document's "unibody" concept — frame and body edges as rows in the same table, distinguished by provenance — maps directly to datoms with different `:edge/provenance` values.
+
+3. **Temporal queries.** Every datom has a transaction ID. `as-of` and `since` queries are built-in. Interpretation bindings carry temporal provenance without explicit timestamp columns.
+
+4. **Open schema.** Adding a new relationship type (`:binding/contested-by`, `:concept/regulatory-source`) is a single transaction — assert schema datoms, transact data. No DDL migration, no ORM regeneration, no LinkML recompilation. The latency between "I need a new concept" and "the system accepts it" collapses to one transaction.
+
+5. **Frame-and-body unibody.** Authored edges (frame) and derived edges (body) are the same data structure — datoms with provenance metadata. A single recursive query traverses both without switching storage engines or query languages. The implementation document describes this as an architectural principle; Datahike provides it natively.
+
+**The problems Datalog does *not* solve — and the ecosystem doesn't address either:**
+
+1. **HiLog-style predicate variables.** Cannot discover an attribute name from schema facts and use it dynamically in the same query. This remains application-code composition (two queries, joined in Clojure/Java). For TMS, this surfaces when writing generic coverage rules that need to "find all ref-typed attributes pointing to physical-layer entities." Workable but not elegant.
+
+2. **Subtype polymorphism.** No native type hierarchy. `:account/type :lending` is a keyword tag, not a subtype relationship. Enforcing structural constraints ("lending accounts must have a rate") requires application validation. Minor ergonomic gap, not structural — the taxonomy in the concept layer provides the type hierarchy; Datahike stores it as data.
+
+3. **Non-monotonic reasoning.** No negation-as-failure in Datahike's Datalog. Perspective override logic — where one binding defeats another based on authority hierarchy — requires external computation. The AAG pipeline's rule evaluation layer (`tms-design.md §5`) handles this explicitly in application code.
+
+4. **SQL federation.** Datahike does not query Snowflake or Databricks. The physical data layer remains an external concern, accessed via JDBC/ODBC with generated SQL. This is the correct separation — Datalog is the wrong tool for scanning a billion-row fact table — but it means TMS always has a polyglot query surface: Datalog for the semantic layer, SQL for the physical layer.
+
+### The SQL backend question
+
+The user's environment runs Snowflake and Databricks. Can TMS use Datahike without closing off SQL access?
+
+Yes. The architecture separates cleanly:
+
+```
+┌─────────────────────────────────────────────┐
+│              TMS Pipeline                    │
+│                                              │
+│  ┌──────────────┐     ┌──────────────────┐  │
+│  │  Semantic     │     │  Physical Data   │  │
+│  │  Layer        │     │  Layer            │  │
+│  │  (Datahike)   │     │  (Snowflake /     │  │
+│  │               │     │   Databricks)     │  │
+│  │  - Concepts   │     │                   │  │
+│  │  - Bindings   │     │  - Business       │  │
+│  │  - Taxonomy   │     │    data           │  │
+│  │  - Meaning    │     │  - Aggregates     │  │
+│  │    graph      │     │  - Joins          │  │
+│  │  - Coverage   │     │                   │  │
+│  └──────┬───────┘     └────────┬──────────┘  │
+│         │                      │             │
+│         └──────────┬───────────┘             │
+│                    │                         │
+│            ┌───────▼───────┐                 │
+│            │   SQL Gen     │                 │
+│            │   (confirmed  │                 │
+│            │    bindings → │                 │
+│            │    Snowflake  │                 │
+│            │    SQL)       │                 │
+│            └───────────────┘                 │
+└─────────────────────────────────────────────┘
+```
+
+Confirmed bindings — the output of the interpretation side — reference physical assets by URI. These URIs resolve to Snowflake tables and Databricks schemas. The SQL generation step (`tms-discovery.md §7`) translates the covering graph into SQL targeted at the appropriate physical backend. Datahike stores the *metadata*; Snowflake/Databricks store the *data*. Neither replaces the other.
+
+### Updated verdict
+
+The replikativ ecosystem shifts the Datahike assessment. §2 concluded "80% of what TMS needs in one package, with a JVM question." The ecosystem fills several of the remaining 20% — vector search (Proximum), SQL access (Stratum), full-text search (Scriptum), coordinated versioning (Yggdrasil) — while confirming the structural gaps (HiLog, subtype polymorphism, non-monotonic reasoning) as application-layer concerns rather than blocking issues.
+
+**What the ecosystem provides:** A coherent stack where semantic storage, vector search, full-text search, tabular SQL, and coordinated versioning share copy-on-write semantics and a common branching model. Datalog handles the recursive graph traversal that is TMS's central query pattern. The frame-and-body unibody — authored and derived edges as datoms with provenance — is a native feature, not a design aspiration.
+
+**What the ecosystem does not change:** Snowflake and Databricks remain the physical data backends. SQL generation targets them, not Datahike. The JVM dependency remains the practical deployment consideration. Proximum as opaque candidate generation — producing top-k results that must be materialized into meaning edges — is confirmed by the mature API, not contradicted by it.
+
+**The honest trade-off:** Building TMS on Datahike trades the operational familiarity of Postgres for Datalog's expressiveness on graph traversal and schema-as-data. The ecosystem mitigates the trade-off by providing SQL access (Stratum), vector search (Proximum), and versioning (Yggdrasil) as native companions. The risk is ecosystem maturity — all components are beta or early release. The reward is an architecture where the semantic layer's query language matches its structure: recursive, graph-native, schema-aware.
+
+---
+
 ## Comparative Analysis
 
 ### The meta-level test
@@ -730,9 +849,9 @@ The remaining gap from F-logic is on the write side: TypeDB cannot *derive* new 
 
 ### Datahike
 
-The closest thing to a practical system where schema is data. Datalog + EAV + temporal immutability is 80% of what TMS needs in one package. The 20% gap — no HiLog-style predicate variables, no subtype polymorphism, no non-monotonic reasoning — is real but bounded. The JVM question is the practical barrier, not the model.
+The closest thing to a practical system where schema is data. Datalog + EAV + temporal immutability is 80% of what TMS needs in one package. The 20% gap — no HiLog-style predicate variables, no subtype polymorphism, no non-monotonic reasoning — is real but bounded. §4 extends this assessment by examining Datahike within its replikativ ecosystem: Stratum provides SQL access, Proximum provides versioned vector search, Yggdrasil provides coordinated versioning across all layers, and konserve provides pluggable storage including JDBC. The JVM question remains the practical deployment consideration, not the model.
 
-**What it teaches OVM**: EAV-as-datoms is a viable IR for the "everything is a fact" requirement. The schema/data unification pattern is simpler than F-logic's full OO and more powerful than TypeDB's closed types. If OVM's EDN hypothesis holds, the IR looks a lot like datoms.
+**What it teaches OVM**: EAV-as-datoms is a viable IR for the "everything is a fact" requirement. The schema/data unification pattern is simpler than F-logic's full OO and more powerful than TypeDB's closed types. If OVM's EDN hypothesis holds, the IR looks a lot like datoms. The ecosystem dimension adds a further lesson: the frame-and-body unibody — authored and derived edges as the same data structure with provenance metadata — is a native Datahike property, not an application-layer design. OVM's IR should preserve this: edge provenance as a first-class attribute, not an external annotation.
 
 ### F-logic
 
@@ -749,6 +868,8 @@ None of the three is the answer. But together they triangulate the requirements:
 3. **From F-logic**: meta-level rules that reason over types alongside data; full non-monotonic reasoning.
 
 The system that combines all three doesn't exist. That's what OVM is for: define the IR that preserves these properties, then compile to whatever backend gives you the ones you need for a specific query. Nemo for recursive Datalog. Clingo for non-monotonic perspective reasoning. Postgres for temporal storage. The IR is the unifying layer; no single engine spans the full space.
+
+§4 adds a fourth perspective: rather than combining properties via an IR, a *coherent ecosystem* can cover most of the space without an abstraction layer. Datahike for Datalog and schema-as-data; Proximum for vector search; Stratum for SQL access; Yggdrasil for versioning. The ecosystem approach trades the elegance of a unified IR for operational simplicity — one JVM runtime, one storage protocol, one branching model. The cost is that the HiLog and non-monotonic gaps remain application-layer concerns regardless. The ecosystem does not eliminate the need for OVM; it changes the *default* backend from Postgres to Datahike, which is a better fit for TMS's central query patterns (recursive graph traversal, schema introspection, temporal binding queries) even if it doesn't span the full expressiveness target.
 
 ---
 
@@ -772,6 +893,15 @@ The corrected assessment puts **TypeDB** and **Datahike** closer than originally
 4. Hit the HiLog wall on dynamic attribute binding (Q4).
 5. Compare the temporal query (`as-of`) experience to Postgres `valid_from`/`valid_to`.
 
+**Replikativ ecosystem if the question is**: does Datalog on Datahike, with Proximum for vector search and Stratum for SQL access, give TMS a better home than Postgres for everything? The experiment:
+
+1. Model the semantic layer (concepts, bindings, taxonomy, meaning graph) as Datahike datoms.
+2. Write the recursive coverage query as a Datalog rule — compare to the Postgres recursive CTE.
+3. Index concept embeddings in Proximum — query via the Java API, materialize results as meaning edges in Datahike.
+4. Materialize a derived table from a coverage analysis, query it via SQL through Stratum.
+5. Create a Yggdrasil snapshot that pins the state of Datahike + Proximum + Stratum — compare to the current approach of separate versioning for schema and data.
+6. Generate SQL from confirmed bindings, targeting a local Postgres database — confirm the polyglot query surface (Datalog for semantic, SQL for physical) works end-to-end.
+
 Either experiment is scoped to one evening. CQ-05 as the driving question. 10–20 concepts, a few physical columns, the three-layer structure. The artifacts are reusable in the OVM spec — they become concrete examples of what the IR must handle.
 
-The honest prior: TypeDB is likely the more revealing experiment for TMS, because its type system is the closest native representation of what TMS's three layers actually are. Datahike teaches you about EAV and temporal immutability, which are valuable but more about the storage model than the conceptual model.
+The honest prior: TypeDB is likely the more revealing experiment for the *data model* question — its type system is the closest native representation of what TMS's three layers actually are. The replikativ ecosystem is likely the more revealing experiment for the *architecture* question — it tests whether Datalog for the semantic layer and SQL for the physical layer is a cleaner separation than the current Postgres-for-everything approach. Datahike alone teaches about EAV and temporal immutability; the full ecosystem tests the frame-and-body unibody, versioned vector indices, and the polyglot query surface in a single coherent stack.
