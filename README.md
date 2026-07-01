@@ -1,33 +1,50 @@
 # TMS — The Meaning Stack
 
-Working repository for the white paper on semantic infrastructure for enterprise data.
+Working repository for The Meaning Stack (TMS), a semantic infrastructure
+for enterprise data. The white paper — `tms-architecture.md` — is the
+single-entry overview; five deeper reference docs form the reasoning
+ladder.
 
-## Purpose
+## The Core Document Ladder
 
-Frame, motivate, and justify semantic layers that bridge human intent to physical data assets. This paper is upstream of any specific implementation or standards choice.
+| Document | Purpose | Audience |
+|----------|---------|----------|
+| [`tms-architecture.md`](tms-architecture.md) | **White paper** — synthesises the full TMS2 story in one readable document | Anyone who wants the picture in one doc |
+| [`semantipolis-and-bazaar.md`](semantipolis-and-bazaar.md) | **Vision** — Semantipolis, Bazaar, the four semantic planes | Board-facing, product, vision |
+| [`motivation.md`](motivation.md) | **Why** — the meaning gap, six intellectual traditions, competitive landscape | Technical readers new to TMS |
+| [`logical-architecture.md`](logical-architecture.md) | **The model** — layers, `interprets`, meaning graph, constraints, AAG, OVM | Architects, implementers |
+| [`formal-model.md`](formal-model.md) | **Semantic spine** — six invariants, primitive function, semiring readings, AAG outcomes | Modellers, verification |
+| [`technical-architecture.md`](technical-architecture.md) | **Implementation posture** — substrate, schema, naming, pipelines | Engineers (forthcoming) |
 
-## Files
+The ladder is increasingly technical. Start with the white paper for
+the overview, `motivation.md` for the problem case, then dive into the
+logical and formal docs for the model contract.
 
-| File | Purpose |
-|------|---------|
-| `tms-architecture.md` | **The paper** — source of truth (v0.3) |
-| `tms-engine.md` | Implementation guide for TMS-engine rollout |
-| `references.bib` | Bibliography (BibTeX, Chicago author-date) |
-| `CLAUDE.md` | LLM entry point — constraints, current state |
-| `LLM.md` | Argument spine, key moves, working stance |
-| `c.md` | Archived companion modeling note (kept for context) |
-| `Makefile` | Build: figures → paper |
-| `figures/` | Six TikZ figures (standalone .tex → .pdf) |
-| `chicago-author-date.csl` | Citation style for pandoc |
+## Build
 
-## Building
+```sh
+make figures   # compile TikZ figures → PDF (requires MacTeX)
+make           # compile white paper → TMS.pdf via pandoc
+make html      # HTML output
+make docx      # DOCX output
+make clean     # remove build artifacts
+```
+
+## Repository Layout
 
 ```
-make figures   # compile TikZ → PDF (requires MacTeX)
-make           # compile full paper via pandoc
-make clean     # remove build artifacts
+tms-architecture.md       — white paper (this doc)
+semantipolis-and-bazaar.md — vision paper
+motivation.md              — problem and approach
+logical-architecture.md    — model reference
+formal-model.md            — formal spine
+Makefile                   — build: figures → paper
+references.bib             — BibTeX bibliography
+chicago-author-date.csl    — citation style (Chicago 18th AD)
+figures/                   — TikZ figure source (.tex → .pdf)
 ```
 
 ## Status
 
-v0.3. All sections drafted. Three QC passes integrated. Figures implemented in TikZ, awaiting first compilation. Ready for final polish and build testing.
+TMS2 architecture is stable. Implementation on Postgres + Mnestic
+(CozoDB) with OVM Datalog rules is in progress.

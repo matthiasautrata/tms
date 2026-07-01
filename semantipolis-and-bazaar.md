@@ -4,8 +4,8 @@ subtitle: "Semantipolis and Bazaar"
 author: Data Publishing Team
 date: 2026-05-21
 version: 0.7
-bibliography: shared/references.bib
-csl: shared/chicago-author-date.csl
+bibliography: references.bib
+csl: chicago-author-date.csl
 reference-section-title: References
 ---
 
