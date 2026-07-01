@@ -1,11 +1,11 @@
-% Figure 1 — The four translation levels
+% Figure 1 — The five abstraction levels
 \documentclass[border=8pt]{standalone}
 \input{tms-common}
 
 \begin{document}
 \begin{tikzpicture}[
   level/.style={
-    tmsbox wide, minimum height=1.1cm,
+    tmsbox wide, minimum height=1.0cm,
   },
   qlabel/.style={
     font=\sffamily\footnotesize\itshape, text=tmsgray, anchor=west,
@@ -20,34 +20,37 @@
 
 % ── Stack ──
 \node[level, fill=tmslightblue]                          (L1) {Intent};
-\node[level, fill=tmslightblue,  below=0.7cm of L1]      (L2) {Domain Concepts};
-\node[level, fill=tmslightorange, below=0.7cm of L2]      (L3) {Logical Models};
-\node[level, fill=tmslightorange, below=0.7cm of L3]      (L4) {Physical Assets};
+\node[level, fill=tmslightblue,  below=0.5cm of L1]      (L2) {Concepts};
+\node[level, fill=tmslightblue,  below=0.5cm of L2]      (L3) {Ontological};
+\node[level, fill=tmslightorange, below=0.5cm of L3]      (L4) {Logical};
+\node[level, fill=tmslightorange, below=0.5cm of L4]      (L5) {Physical};
 
 % ── Arrows between levels ──
 \draw[tmsarrow] (L1) -- (L2);
 \draw[tmsarrow] (L2) -- (L3);
 \draw[tmsarrow] (L3) -- (L4);
+\draw[tmsarrow] (L4) -- (L5);
 
 % ── Question labels (left) ──
 \node[qlabel] at ([xshift=-6.5cm]L1.west) {``What do I want to know?''};
-\node[qlabel] at ([xshift=-6.5cm]L2.west) {``What kinds of things exist?''};
-\node[qlabel] at ([xshift=-6.5cm]L3.west) {``How are they realized?''};
-\node[qlabel] at ([xshift=-6.5cm]L4.west) {``Where do they live?''};
+\node[qlabel] at ([xshift=-6.5cm]L2.west) {``What do things mean?''};
+\node[qlabel] at ([xshift=-6.5cm]L3.west) {``What kinds of things are they?''};
+\node[qlabel] at ([xshift=-6.5cm]L4.west) {``How are they modelled?''};
+\node[qlabel] at ([xshift=-6.5cm]L5.west) {``Where do they live?''};
 
 % ── Dotted leader lines from questions to boxes ──
-\foreach \n in {L1,L2,L3,L4} {
+\foreach \n in {L1,L2,L3,L4,L5} {
   \draw[dotted, tmsgray] ([xshift=-0.3cm]\n.west) -- ([xshift=-2.7cm]\n.west);
 }
 
 % ── Tool coverage (right side) ──
-% Catalog covers L3–L4
-\draw[toolbrace] ([xshift=0.5cm]L4.south east) -- ([xshift=0.5cm]L3.north east);
-\node[toollabel] at ([xshift=1.1cm, yshift=0cm]$(L3.east)!0.5!(L4.east)$) {Data catalog};
+% Catalog covers L4–L5
+\draw[toolbrace] ([xshift=0.5cm]L5.south east) -- ([xshift=0.5cm]L4.north east);
+\node[toollabel] at ([xshift=1.1cm, yshift=0cm]$(L4.east)!0.5!(L5.east)$) {Data catalog};
 
 % Glossary covers L2
 \draw[toolbrace] ([xshift=0.5cm]L2.south east) -- ([xshift=0.5cm]L2.north east);
-\node[toollabel] at ([xshift=1.1cm]L2.east) {Business glossary};
+\node[toollabel] at ([xshift=1.1cm]L2.east) {Glossary};
 
 % Nothing covers L1
 \draw[toolbrace, tmsred] ([xshift=0.5cm]L1.south east) -- ([xshift=0.5cm]L1.north east);

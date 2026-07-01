@@ -9,28 +9,28 @@ csl: chicago-author-date.csl
 reference-section-title: References
 ---
 
-> **Status:** v1.0 — synthesising white paper. This document is the
-> single-entry overview of TMS (The Meaning Stack), bringing together
-> the four core documents in the TMS2 reasoning ladder. For the full
-> treatment — motivation, logical model, formal invariants, and
-> implementation posture — consult the ladder docs referenced
-> throughout.
+## Abstract
 
-**v1.0 — White Paper**
-
-*Enterprise data suffers from a meaning gap: a structured distance
-between what a question intends and what the data can answer. This
-paper presents The Meaning Stack (TMS), a semantic infrastructure
-that makes that gap explicit, navigable, and audit-ready. TMS
-provides a five-layer abstraction model, a typed meaning graph with
-authored and derived edges, an interpretation function parameterised
-by agent and context, and a formal reasoning substrate — the OVM —
-that unifies ontological and data-modelling conventions under explicit
-Datalog semantics.*
+Enterprise data professionals spend more than half their time not on
+analysis but on finding, interpreting, and reconciling data. The root
+cause is not a tooling gap but a *meaning gap*: a structured distance
+between what a question intends and what the data can answer, spanning
+five distinct levels of abstraction. This paper presents The Meaning
+Stack (TMS), a semantic infrastructure that makes the gap explicit,
+navigable, and audit-ready. TMS provides a five-layer abstraction
+model, a typed meaning graph with authored and derived edges, an
+interpretation function parameterised by agent and context, and a
+formal reasoning substrate — the OVM — that unifies ontological and
+data-modelling conventions under explicit Datalog semantics. The
+architecture is grounded in six independent intellectual traditions,
+each contributing a parameter that no other provides, and is
+constrained by six load-bearing invariants. The result is a substrate
+over which governance, discovery, and audit become queries rather than
+documentation projects.
 
 ---
 
-## 1. The Meaning Gap
+## 1. The Problem
 
 An analyst at a large retail bank opens her laptop on a Monday morning
 to a question from the head of consumer lending: *Which product
@@ -38,14 +38,22 @@ combinations are most profitable across our retail banking client
 base?*
 
 She knows this will be hard — not because the question is unusual,
-but because it is ordinary. She needs data from at least three
-transaction systems, pricing information from a fourth, and cost
-allocation figures she suspects exist but has never needed. She needs
-to understand what "profitability" means in this context — risk-
-adjusted or gross? Per account or per household? Over what time
-horizon? She does not yet know that "product combinations" (what
-clients actually hold) and "product bundles" (what the bank offers)
-are different things sourced from different systems.
+but because it is ordinary. She needs transaction data from at least
+three systems, pricing information from a fourth, and cost allocation
+figures she suspects exist but has never used. She needs to understand
+what "profitability" means in this context — risk-adjusted or gross?
+Per account or per household? Over what time horizon?
+
+She does not yet know that "product combinations" (what clients
+actually hold) and "product bundles" (what the bank offers) are
+different things sourced from different systems. She will discover
+this in three days. She does not know that pricing varies by
+geography in ways that make profitability geography-dependent. She
+will discover this in four days. By the end of the week, her working
+question shares only 30% of its concepts with the question she
+started with. The question evolved through contact with the data
+landscape — not because she was confused, but because the problem is
+genuinely complex.
 
 Industry surveys consistently find that data professionals spend
 between half and three-quarters of their time on this kind of work —
@@ -54,126 +62,220 @@ finding, preparing, and reconciling data rather than analysing it
 workers report difficulty finding the information they need to do
 their jobs [@gartner2023].
 
-This is not a lack of data. It is a lack of **shared meaning** and
-**enforceable rules**.
+### Silent incompleteness
 
-### The Four Levels
+The deepest risk is not failure. Failure is visible — a query returns
+an error, a table is missing. The deepest risk is **success that is
+silently incomplete**: the query returns plausible results, but it
+missed a product line that lives in a system the analyst never found,
+or "active client" means something different in the system she queried
+than in the one used by the team that asked the question. The report
+goes out. The numbers are wrong. Nobody knows.
+
+This is the failure mode TMS exists to refuse.
+
+### What TMS is not
+
+Before describing what TMS is, it is worth stating what it is not,
+because the market has blurred several adjacent concepts:
+
+- **Not a metric layer.** Cube, dbt Semantic Layer, MetricFlow,
+  Looker, and AtScale all shelter under "semantic layer" and solve
+  metric *lookup*: a fixed mapping from metric name to SQL. They
+  optimise for answered questions. TMS sits *beneath* that surface,
+  addressing the harder problem — the question the analyst does not
+  yet know how to ask, where the vocabulary itself evolves through
+  exploration.
+
+- **Not an LLM.** LLMs translate natural language to artefacts but
+  have no grounded notion of what those artefacts *mean* in the
+  user's context. TMS is the grounding LLMs need to stop
+  hallucinating about data.
+
+- **Not a data warehouse.** TMS is read-only: it answers questions
+  about meaning; it does not store the data being interpreted.
+
+- **Not a system of record for ownership or lineage.** TMS records
+  who asserts which binding under which scope, but does not arbitrate
+  ownership disputes or rewrite source-system data.
+
+---
+
+## 2. The Five Layers
 
 The gap between a business question and the data that answers it has
-a structure. Every act of enterprise data analysis passes through four
-levels of abstraction:
+a structure. Every act of enterprise data analysis passes through
+five levels of abstraction:
 
 | Level | What it is | Example |
 |-------|------------|---------|
 | **L1 — Intent** | The user's question in natural language | "Which product combinations are most profitable?" |
-| **L2 — Concepts** | Business vocabulary, taxonomies, what things mean | `profitability`, `customer`, `product` |
+| **L2 — Concepts** | Business vocabulary, taxonomies, what things *mean* | `profitability`, `customer`, `product` |
 | **L3 — Ontological** | Domain classes, structural properties, what things *are* | `Person`, `FinancialAccount`, `RiskCategory` |
 | **L4 — Logical** | Business entities, relationships, how things are *modelled* | `Customer`, `ProductHolding`, `ProfitabilityMeasure` |
 | **L5 — Physical** | Tables, columns, files, APIs — where things *live* | `CUST_PROFILE`, `TXN_DAILY_SNAP`, `CUST_ADDR_1` |
 
-The levels are levels of abstraction, not a strict processing stack.
-A physical asset participates in multiple concepts, and a concept
-connects laterally to other concepts as well as downward. The graph
-is the territory; the layers are the on-ramp.
+![The five abstraction levels. Each requires a different kind of reasoning; no single tool spans all five.](figures/fig1-translation-levels.pdf)
 
-Layer 1 (Intent) is scope, not state — it parameterises the
+No single tool spans all five. Catalogues cover physical, sometimes
+logical. Glossaries cover concepts. Workflow tools manage intent.
+The crossings between levels are where meaning is lost.
+
+The levels are levels of abstraction, not a strict processing stack.
+A physical asset participates in multiple concepts; a concept connects
+laterally to other concepts as well as downward. **The graph is the
+territory; the layers are the on-ramp.**
+
+![The stack is the on-ramp. The graph is the territory. A single physical table (`transactions`) participates in multiple concepts (`revenue`, `behavior`, `exposure`) under different agents (Finance, Marketing, Risk). Cross-cutting concerns like quality and provenance overlay every level.](figures/fig2-stack-vs-topology.pdf)
+
+Layer 1 (Intent) is scope, not stored state — it parameterises the
 interpretation function rather than living in the graph. The four
 addressable state layers are L2–L5.
 
-### Why Existing Tools Fall Short
-
-Data catalogues, business glossaries, and master data management
-solutions each address part of the gap but not the whole structure.
-Catalogues find tables by name or description but cannot answer "what
-does this column mean in context?" Glossaries define terms but
-disconnect them from the physical assets that realise them. None model
-the *structured distance* between a question and its answer, and none
-surface the most dangerous failure mode: **silent incompleteness** —
-returning results that look correct because the meaning gap was
-crossed by guesswork rather than by structure.
-
 ---
 
-## 2. The Vision: Semantipolis and Bazaar
+## 3. Why This Shape: Six Traditions
 
-TMS operates inside a broader vision of enterprise data governance:
-a federated semantic city (Semantipolis) with a governed data
-marketplace (Bazaar) at its centre.
+The architecture's shape is not opinion. Six independent intellectual
+traditions converge on the same minimal function, each contributing a
+parameter that no other provides. Any architecture that drops a
+parameter is semantically incomplete.
 
-### The Hierarchy
+**Model-theoretic semantics** (Tarski, Montague) establishes that
+meaning is a function from symbol to denotation under an
+interpretation $\mathcal{M} = (D, I)$ [@tarski1933; @montague1970].
+The same string `WORKER.STATUS` has different meanings under
+different $I$. TMS makes $I$ explicit and addressable. Contribution:
+**the interpretation function itself**.
 
-```
-Semantipolis  →  the governed data city
-  Bazaar      →  the marketplace (find, understand, use, publish)
-    TMS       →  the semantic infrastructure (layers, graph, interprets)
-      OVM     →  the reasoning substrate (Datalog entailment)
-```
+**Semiotics** (Ogden & Richards) holds that the connection between a
+symbol and its referent is indirect — it passes through a concept
+held by an interpreter [@ogden1923]. There is no direct link between
+the column name `CUST_ADDR_1` and a customer's postal address.
 
-**Semantipolis** is the overall shape — a federated semantic city
-where neighbourhoods (domains) evolve independently but share
-standards, vocabularies, and contracts at their boundaries. It has
-three zones: City Hall (the control plane — global glossary, contract
-ledger), Industrial Districts (data domains — producing systems with
-local ownership), and Public Square (consumption — BI tools,
-analysts, AI agents).
+![The semiotic triangle. The connection between symbol and referent is indirect — it passes through the concept vertex. Without it, multi-perspective semantics are inexpressible.](figures/fig3-semiotic-triangle.pdf)
 
-Three non-negotiable invariants hold at Semantipolis boundaries:
+Contribution: **concept as a first-class node** — not a modelling
+convenience, but an epistemic necessity.
 
-1. **Semantic Bijectivity** — every data product provides a
-   bidirectional mapping to the global semantic model.
-2. **Contractual State Integrity** — contracts are stateful,
-   executable artefacts (Draft, Active, Suspended, Terminated).
-3. **Idempotent Flux** — all data exchanges are deterministic and
-   replayable.
+**Structural linguistics** (Saussure, Frege) establishes that meaning
+is differential — a concept gets its meaning from how it differs from
+neighbours in the same system [@saussure1916; @frege1892]. The
+sense/reference distinction is the multi-perspective requirement:
+the same referent (a column of numbers) has different senses (gross
+revenue, net revenue, accrual revenue) under different perspectives.
 
-**Bazaar** is the product surface within Semantipolis — a governed
-marketplace where producers describe and publish data products, and
-consumers discover, evaluate, and obtain governed access to them.
-Bazaar does not move data; it moves *understanding*. It operates
-across four semantic planes, each backed by W3C / community standards:
+![Same referent, different senses. One table is interpreted as revenue by Finance, customer behavior by Marketing, and exposure by Risk — all valid simultaneously.](figures/fig4-frege-sense-reference.pdf)
 
-| Plane | Question | Standards |
-|-------|----------|-----------|
-| Inventory | What exists? | DCAT [@w3c2024dcat], DPROD |
-| Semantics | What does it mean? | SKOS [@w3c2009skos], LinkML [@moxon2023] |
-| Evidence | Is it trustworthy? | PROV-O [@w3c2013provo], DQV |
-| Governance | Can I use it? | ODRL [@w3c2018odrl], DCON |
+Contribution: **the concept graph** with labelled relations and
+per-scope bindings.
 
-The four planes correspond to four cross-cutting concerns that apply
-at every abstraction level. Governance, data quality, lineage, and
-access control are **not** a sixth layer — they are concept hierarchies
-in the meaning graph, applied as overlays on any traversal. This is
-what makes compliance and audit queries rather than documentation
-projects.
+**Pragmatic philosophy** (Wittgenstein) established that meaning is
+constituted by use in situated activities — "language games"
+[@wittgenstein1953]. A regulator interpreting "loan exposure" for
+capital adequacy and a marketing team interpreting the same column
+for campaign targeting are playing different games. Contribution:
+**context** as a parameter.
 
-**TMS** is the semantic architecture that powers Bazaar's Semantics
-plane — the infrastructure described in the rest of this paper.
+**Conceptual space theory** (Gärdenfors) supplies the geometry:
+concepts are convex regions in quality-dimension spaces, not arbitrary
+symbols in a hierarchy [@gardenfors2000; @gardenfors2014]. This gives
+TMS graded similarity (not boolean match), quality-space criteria,
+and *lateral navigation* — the movement that lets an analyst stumble
+into the adjacent concept that reshapes the question. Contribution:
+**quality spaces and similarity relations**.
 
----
+**Information flow theory** (Barwise & Seligman) treats information
+as flowing through channels between agent-relative classifications
+[@barwise1997]. Two consequences: agent is primitive; and two
+interpretation bindings are semantically interoperable only when a
+channel between them preserves the relevant constraints. This is
+the federation criterion — when can one domain trust another's
+bindings? Contribution: **agent** as a parameter and the **federation
+criterion**.
 
-## 3. The Interpretation Function
+### The minimal function
 
-At the core of TMS is a simple but load-bearing idea: meaning is not
-a property of data. It is a **relationship between a data artifact
-and a conceptual framework held by an agent in a context**.
+The minimal function satisfying all six traditions:
 
 $$ \texttt{interprets}(\text{asset}, \text{concept}, \sigma) \rightarrow \text{binding} $$
 
-Where:
+where $\sigma = \langle \text{agent}, \text{context}, \text{intent}, \text{validity} \rangle$ is a structured scope record carried as a single parameter.
 
-- **Asset** — a table, column, file, or API (anything at L5)
-- **Concept** — a business term or class (anything at L2–L3)
-- **σ (scope)** — a structured record $\langle \text{agent}, \text{context}, \text{intent}, \text{validity} \rangle$
-  carried as a single parameter with independently projectable fields
-- **Binding** — a persistent record with provenance, confidence,
-  epistemic status, timestamp, and optional supersedes pointer
+Drop the **agent** and you cannot model multiple valid perspectives.
+Drop the **concept** and you have metadata, not semantics. Drop the
+**context** and you cannot distinguish regulatory reporting from
+campaign analysis on the same column. Drop the **intent** and you
+collapse questions into queries. Drop the **validity** and you cannot
+ask whether a binding was current when the report was authored.
 
-The function is **partial** ($\rightharpoonup$): gaps are meaningful.
-A missing binding is a first-class signal — it means the system does
-not know how this asset maps to this concept in this scope, which is
-different from knowing no such mapping exists.
+Recent work in ontological foundations (Guarino, Guizzardi,
+Mylopoulos) reaches the same conclusion from a different direction:
+making ontological commitments explicit is a *prerequisite* for
+semantic interoperability, not an optional refinement
+[@guarino2020; @guizzardi2022ufo; @guizzardi2020fair].
 
-The same physical column can mean different things to different teams:
+---
+
+## 4. The Meaning Graph
+
+TMS models meaning as a single typed graph. Two metadata-distinguished
+classes of edge co-populate it.
+
+### Frame and body
+
+**Frame** edges have `provenance = authored` — rigid, load-bearing,
+deliberately placed: SKOS taxonomies, authored cross-layer mappings,
+layered relationships. This is the curated structure.
+
+**Body** edges have `provenance = derived` — continuous, navigable:
+embedding-based proximity, co-usage patterns, ML-inferred
+associations. ANN results materialise into explicit edges; the index
+is a library call, the graph is the record.
+
+Frame without body is exposed scaffolding (it can only find what has
+been explicitly connected). Body without frame collapses (it surfaces
+associations with no auditability). The distinction is a **metadata
+property of edges**, not an architectural boundary between subsystems.
+
+### Two orthogonal axes on every edge
+
+1. **Provenance** — authored or derived. Who placed this edge.
+2. **Causal type** — associational ("X correlated with Y") or
+   mechanism-bearing ("intervening on X changes Y"). Naming these as
+   distinct types, rather than the same type with different weights,
+   prevents a class of subtle errors where a system asks "what
+   follows from X?" and confuses correlation with intervention.
+
+### Cross-layer edge types
+
+Three named edge types bridge the layers:
+
+- **`maps_to`** — L5 column → L4 logical property
+- **`realizes`** — L4 logical class → L3 ontological class
+- **`grounded_in`** — L3 ontological class → L2 SKOS concept
+
+Every column traces from raw data to business concept — in both
+directions. Relationships *between classes* are themselves layered
+(L3 ontological, L4 logical, L5 observed join-key evidence), each a
+separate meaning act with its own cardinality.
+
+### Perspectives
+
+The σ scope record separates two distinct poles:
+
+**Perspective** (intensional) — a `skos:ConceptScheme` acting as a
+factor parameterisation [@w3c2009skos]. Different perspectives select
+different conditional weights and produce different posterior rankings
+from the same evidence. A query "what's the credit risk view of this
+account?" parameterises on a Perspective.
+
+**Situation** (extensional) — a scoped subgraph under one
+⟨agent, context, validity⟩ tuple, reifying the σ-state. A Situation
+*satisfies* a Perspective when its bindings cover the concepts the
+perspective requires.
+
+The same physical column can carry multiple valid interpretations:
 
 | Agent | Asset | Concept | Meaning |
 |-------|-------|---------|---------|
@@ -181,263 +283,109 @@ The same physical column can mean different things to different teams:
 | Risk | `CUST_ADDR_1` | RegulatoryCorrespondenceAddress | Compliance use |
 | CRM | `CUST_ADDR_1` | PrimaryMailingAddress | Customer outreach |
 
-All three are valid simultaneously (P3 — multiple valid perspectives).
-The universal binding ($\text{agent} = \top$ — the maximal element of
-the agent partial order, not NULL) is the default. Agent-specific
-bindings are additive overlays — they never invalidate the universal
-case.
+All three are valid simultaneously. The universal binding
+($\text{agent} = \top$) is the default; agent-specific bindings are
+additive overlays that never invalidate it.
 
-### Function Split: `interprets` vs `relevance`
+---
 
-A crucial TMS2 insight separates the binding *contract* from the
-ranking *surface*:
+## 5. From Questions to Answers
 
-- **`interprets(asset, concept, σ)`** returns a binding or none —
-  the definitive answer for a given scope.
-- **`relevance(c | σ, seed)`** returns an integer penalty (lower =
-  more relevant) used to order candidates before interpretation is
-  asked.
+### The interpretation function
 
-The relevance function is a **factor product** over weighted edges:
+`interprets(asset, concept, σ) → binding` is the core formal model.
+The asset and concept are mandatory; σ is the scope — a structured
+record with independently projectable fields. Each binding carries
+provenance, confidence, epistemic status, temporal validity, and a
+pointer to any superseded prior.
 
-$$ \text{relevance}(c \mid \sigma, \text{seed}) \propto
+The function is **partial** ($\rightharpoonup$): gaps are meaningful.
+A missing binding is a first-class signal — the system does not know
+how this asset maps to this concept in this scope, which is different
+from knowing no such mapping exists.
+
+### Ranking candidates: `relevance`
+
+`interprets` returns a binding or none. But before interpretation is
+asked, the system must *order* candidate concepts for an unanchored
+question. This is a separate function:
+
+$$ \texttt{relevance}(c \mid \sigma, \text{seed}) \propto
    f_{\text{agent}}(\sigma.a,c) \cdot
    f_{\text{context}}(\sigma.x,c) \cdot
    f_{\text{intent}}(\sigma.i,c) \cdot
    f_{\text{seed}}(s_{\text{seed}},c) $$
 
-TMS evaluates this in **log space with integer penalties**: the
-product becomes a sum and MAP ranking becomes a minimum-cost
-selection in the tropical $(\min, +)$ semiring — no partition
-function, no floating-point underflow. The probability-domain product
-on $[0,1]$ is the exponential shadow of the same factor graph; the
-same structure read through a different semiring, with the same
-factor potentials, at a known information loss.
+`relevance` is a **factor product** over the weighted edges of the
+meaning graph. TMS evaluates it in **log space with integer penalties**:
+the product becomes a sum, and ranking becomes a minimum-cost
+selection — no partition function, no floating-point underflow.
 
-Conflating `interprets` and `relevance` was a TMS-1 mistake. The
-split is load-bearing: one returns truth (or its absence), the other
-returns a score used to *order* candidates. They serve different
-phases of the answer pipeline (Phase 2, §6).
+The `interprets` / `relevance` split is load-bearing. `interprets`
+returns truth (or its absence); `relevance` returns a score used to
+*order* candidates. Conflating them was a design mistake in the
+earlier TMS-1 architecture; the split serves different phases of the
+answer pipeline.
 
----
+### One proof structure, multiple readings
 
-## 4. The Meaning Graph
+Here is the unifying insight. A fact in the meaning graph becomes
+true through exactly two combination modes:
 
-TMS models meaning as a single typed graph with two metadata-distinguished
-classes of edge co-populating it.
+- **AND, within one rule firing** — the conclusion holds *because*
+  every premise did. Combine the premise annotations with one
+  operator, ⊗.
+- **OR, across firings** — the same fact can be produced by several
+  rules; it holds if *any* does. Combine those with another
+  operator, ⊕.
 
-### Frame and Body
+Different choices of what ⊕ and ⊗ *compute* yield different readings
+of the same proof structure. The rules do not change; only the
+algebra does:
 
-**Frame** edges have `provenance = authored` — rigid, load-bearing,
-deliberately placed: SKOS taxonomies, authored cross-layer mappings,
-layered relationships. Frame is the curated structure.
+| Reading | ⊕ (OR) | ⊗ (AND) | What it computes |
+|---------|--------|---------|------------------|
+| **Existence** | ∨ | ∧ | Does a derivation exist? |
+| **Cost / ranking** | min | + | Cheapest derivation = most relevant concept |
+| **Confidence** | max | × | Most probable derivation |
+| **Staleness** | min | + | Freshest derivation (sum decay within, min across) |
+| **Audit trail** | merge top-k | extend proofs | The actual proof paths (k-approximate) |
 
-**Body** edges have `provenance = derived` — continuous, navigable:
-embedding-based proximity, co-usage patterns, ML-inferred associations.
-ANN results materialise into explicit edges; the index is a library
-call, the graph is the record.
+The first four are *aggregating* readings: they collapse to a scalar
+and lose the proof paths. The fifth — top-k proofs — is
+*path-preserving*: it retains the derivations for audit and
+explanation surfaces.
 
-Frame without body is exposed scaffolding (it can only find what has
-been explicitly connected). Body without frame collapses (it surfaces
-associations with no auditability). The distinction is a **metadata
-property of edges**, not an architectural boundary between subsystems.
+This is not a theoretical curiosity. The cost reading is how
+`relevance` ranks candidate concepts. The staleness reading is how
+freshness is computed — decay accumulates additively within a
+derivation and the fact takes its freshest available derivation,
+identical in structure to cheapest-cost ranking. The contestation
+reading (why-provenance filtered by a strength preorder) is how the
+system surfaces conflicting bindings without silently picking a
+winner.
 
-### Two Orthogonal Axes
-
-Every edge carries two orthogonal dimensions:
-
-1. **Provenance** — authored (frame) or derived (body) — who placed
-   this edge in the graph.
-2. **Causal type** — associational ("X correlated with Y") or
-   mechanism-bearing ("intervening on X changes Y"). Naming these as
-   distinct types rather than the same type with different weights
-   prevents a class of subtle errors where a system asks "what follows
-   from X?" and confuses correlation with intervention.
-
-### Three Cross-Layer Edge Types
-
-- **`maps_to`** — L5 column → L4 logical property
-- **`realizes`** — L4 logical class → L3 ontological class
-- **`grounded_in`** — L3 ontological class → L2 SKOS concept
-
-Every column traces from raw data to business concept, satisfying the
-bidirectional traceability invariant (P2).
-
-### Layered Relationships
-
-Relationships *between classes* are also layered, parallel to the
-cross-layer connectors:
-
-| Layer | Relationship type | What it captures |
-|-------|-------------------|------------------|
-| L3 | OntologicalRelationship | Conceptual relationship between domain classes |
-| L4 | LogicalConnection | Logical-entity relationship (may narrow L3) |
-| L5 | JoinKeyEvidence | Observed implementation on actual columns |
-
-Each layer is a separate meaning act with its own cardinality. L4
-connections can exist without L5 evidence (asserted but unverified);
-L5 evidence can exist without L4 promotion (observed but unclassified).
-Both states are graph-visible.
-
----
-
-## 5. Perspectives and Situations
-
-The σ scope record separates two distinct poles:
-
-**Perspective** (intensional pole) — a `skos:ConceptScheme` acting
-as a factor parameterisation. Different perspectives select different
-conditional weights and produce different posterior rankings from the
-same evidence. Concepts belong to multiple schemes; `skos:inScheme`
-is many-to-many.
-
-**Situation** (extensional pole) — a scoped subgraph under one
-⟨agent, context, validity⟩ tuple, reifying the σ-state. A Situation
-`satisfies` a Perspective when its bindings cover the concepts the
-perspective requires.
-
-Two kinds of Situation exist:
-
-- **`StoredSituation`** — persisted; interned by ⟨agent, context,
-  validity⟩ so the same typed scope-tuple has one home for its
-  bindings. Never carries `intent`.
-- **`QuerySituation`** — the AAG under construction (§6); transient
-  with respect to the canonical graph; carries `σ.intent`.
-
-Agent specificity acts as a tie-break in the strength preorder
-(DEC-122): when two admissible bindings have equal penalty and their
-authoring agents lie on the same subsumption path, the binding from
-the narrower agent dominates. This prevents legitimate overrides from
-appearing contested.
-
-### The User Journey
-
-1. **Ask.** "Do we have customer addresses in EU jurisdictions?"
-2. **Discover.** System resolves terms to concept URIs, searches
-   catalog.
-3. **Investigate.** User examines schema, quality profile, lineage,
-   samples.
-4. **Evaluate.** System evaluates policies, shows compatible contract
-   offers.
-5. **Obtain Permission.** User subscribes; contract created and
-   approved.
-6. **Use.** Access via existing infrastructure under contractual
-   terms.
-
----
-
-## 6. Constraints and Reasoning
-
-The meaning graph is not just a passive store of facts. It is a
-**factor graph** — edges carry typed weights that parameterise
-inference, and conditional rules attach to nodes.
-
-### Five Levels of Graph Content at Reasoning Time
-
-| Level | What | Source |
-|-------|------|--------|
-| 1 | Perspectives (σ) | agent + context, parameterising inference |
-| 2 | Factors | weighted edges; structural factor potentials |
-| 3 | Asserted relationships | frame: authored edges |
-| 4 | Inferred relationships | body: derived edges |
-| 5 | Node-attached conditional rules (κ) | preferences, definitions, authority claims, mechanism rules |
-
-### Rule Kinds
-
-Rules classify by **kind** along an axis orthogonal to penalty weight.
-Each kind compiles to a distinct rule head, making the type executable
-rather than annotational:
-
-- **Definitional** — constitutive derivation (IDB): `activeCustomer(C) :- customer(C), txnWithin(C, 90, days).`
-- **Authority** — deontic gates: `denied(C, openAccount) :- violation(C, missingKyc).`
-- **Preference** — soft penalty into the factor sum: `penalty(B, 3) :- prefersStarSchema(B), snowflakeShaped(B).`
-- **Mechanism** — tagged to bar associative use, not a material implication: `mechanism(intervene(X), affects(Y)) :- causalEdge(X, Y).`
-- **Guard** — associative traversal must filter mechanism edges.
-
-### Hard and Soft Constraints
-
-- **Hard constraints** encode policy and regulatory requirements —
-  violation means rejection. Lexicographically prior to soft.
-- **Soft constraints** encode preferences and heuristics — violation
-  means confidence reduction.
-
-Both kinds are **data in the meaning graph** — not code in an engine.
-They carry provenance, temporal validity, and agent scope. Adding a
-constraint never invalidates existing bindings (P4 — non-destructive
-evolution).
-
-### One Proof Structure, Multiple Semiring Readings
-
-TMS's clearest unification: the factor graph of weighted MeaningEdge
-rows plus the Datalog derivations on top is a single provenance-
-annotated proof structure (Green, Karvounarakis & Tannen 2007). The aggregator is a parameter; the proof
-shape is not.
-
-| Reading | Semiring | What it computes |
-|---------|----------|------------------|
-| MAP ranking | Tropical $(\min, +)$ on integer penalties | Cheapest derivation = most relevant concept |
-| Probability-domain | Viterbi $(\max, \times)$ on $[0,1]$ | Exponential shadow of MAP |
-| Staleness aggregation | Tropical $(\min, +)$ on staleness penalties | Freshness: sum within derivation, min across |
-| Contestation antichain | Why-provenance filtered by strength preorder | Maximal non-dominated binding set |
-
-The discipline: when a new soft-layer computation enters the system,
-identify *which semiring* it is — do not re-derive a parallel
+The formal backing (Green, Karvounarakis & Tannen 2007
+[@green2007provenance]) is that all of these are one universal object
+— a polynomial over the source-tuple ids — read through different
+homomorphisms, so they cannot disagree with each other. The
+discipline this names: when a new soft-layer computation enters the
+system, identify *which semiring it is* — do not build a parallel
 mechanism. The proof structure is authored once; the aggregator is a
-parameter. Scalar readings (MAP, Viterbi, staleness) are lossy; the
-top-k proofs reading is path-preserving for audit/explanation surfaces.
+parameter.
 
-### Provenance-Algebra Contract
-
-The proof driver has one skeleton — semi-naive fixpoint over joins —
-and the provenance reading supplies the algebra carried with each
-tuple. The language-neutral contract is the seven-part shape:
-
-$$ (T, \bar{0}, \bar{1}, \oplus, \otimes, \ominus, \doteq) $$
-
-Each concrete reading must discharge three obligations: (1) it forms
-a commutative semiring, (2) under recursion either idempotence or a
-sound saturation rule guarantees convergence, and (3) it declares its
-retraction mode (incremental or recompute).
-
-### Completeness as Scoped Closure
-
-The open/closed-world choice is not a global engine setting but a
-per-relation, per-context assertion. `complete(rel, σ)` asserts that
-a relation's extension is known complete in the relevant scope.
-Without it, negation-as-failure and aggregation are unsound.
-
-$$ \texttt{trueExposure(C, sum(A), Scope) :-
-      exposure(C, \_, A, Scope),
-      complete(exposure, Scope).} $$
-
-`complete` is an external pipeline claim — the one belief in the
-system that is not recomputable from the graph. It reconciles the
-partial interpretation function (gaps are meaningful) with closed-world
-validation: the two stop being in tension once closure is a *fact in
-the graph* rather than a property of the engine.
-
-### Epistemic Decay as Scoped Penalty
-
-Freshness is a reading of the tropical semiring, identical in
-structure to MAP ranking. Staleness sums additively within a
-derivation (the $+$ of tropical); the binding takes its freshest
-available derivation (the $\min$). This keeps decay inside the same
-semiring rather than requiring a parallel mechanism.
-
----
-
-## 7. The Four Outcomes
+### The four outcomes
 
 The partial interpretation function surfaces its honesty through the
 **Asset-Anchored Graph** (AAG) — the query surface that produces one
-of four first-class outcomes per situation:
+of four first-class outcomes:
 
 | Outcome | Definition |
 |---------|------------|
 | **RESOLVED** | A single admissible binding under σ. |
-| **CONTESTED** | Two or more admissible bindings that survive the strength preorder — the maximal antichain. Returned with separating priorities as computed attribution. |
-| **BLOCKED** | No admissible binding, and `complete(candidate(σ, c), σ)` is asserted — the candidate set is known complete. The dead end is genuine. |
-| **OPEN** | No admissible binding, and completeness is **not** asserted. The first-class acknowledgment that the closed-world assumption does not hold. |
+| **CONTESTED** | Two or more admissible bindings survive the strength preorder — the maximal antichain. Returned with separating priorities as computed attribution. |
+| **BLOCKED** | No admissible binding, and the candidate set is known complete. The dead end is genuine. |
+| **OPEN** | No admissible binding, and completeness is **not** asserted. The system does not know whether more bindings exist. |
 
 The four states form a strict hierarchy: **open > blocked > contested
 > resolved** (the worst per-need outcome dominates). OPEN outranks
@@ -446,90 +394,98 @@ rule out a missing binding it should have known about. BLOCKED, while
 negative, is honest: completeness is asserted and the dead end is
 genuine.
 
-The BLOCKED/OPEN split is the single largest semantic gain over
+The BLOCKED / OPEN split is the single largest semantic gain over
 catalog-style systems. Without OPEN, every gap is reported as BLOCKED
 and the system lies confidently.
 
-Collapse policies handle the case where a caller requires one
-deterministic answer: the formal tie-breaker applies (authority,
-confidence, timestamp, URI). The two modes — *expose* the antichain
-(default, audit-preserving) versus *collapse* to a winner — are
-explicit caller-invokable policies.
+### The closed-schema / open-facts seam
 
-### The Two Phases
+One sentence captures the seam most likely to confuse:
+
+> The model is **closed over the schema** and **open over the facts**,
+> and `complete(rel, σ)` is the single point at which they meet.
+
+The schema is a closed world: a property it does not declare does not
+exist. The facts are an open world: the absence of a binding means
+unknown, not false — unless `complete(rel, σ)` is explicitly asserted
+for the relation in scope, at which point absence collapses to
+known-absence.
+
+This reconciles the partial interpretation function (gaps are
+meaningful) with closed-world validation: the two stop being in
+tension once closure is a *fact in the graph* rather than a property
+of the engine.
+
+---
+
+## 6. Building It
+
+### Two phases
 
 Graph construction (Phase 1) and answer finding (Phase 2) have
 different participants, latency budgets, and failure modes. The
 handoff is the materialised graph.
 
-**Phase 1 — Construction** has four passes:
-- **1a: P → C/O.** Profile physical tables; seed concepts from
-  metadata, prose, and query logs.
-- **1b: P + C/O → L.** For each entity, propose a logical class with
-  attributes; bind to physical columns via `maps_to` edges.
-- **The ping-pong dynamic.** Four feedback loops fire — three at
-  construction time (L gap → O refinement, O concept → L extension,
-  L → P discovery), one continuous after navigation (query-pattern →
-  graph evolution).
+**Phase 1 — Construction** is a ping-pong between layers:
+
+- **Pass 1a: P → C/O.** Profile physical tables; seed concepts from
+  column metadata, prose, and query logs; anchor to external
+  ontologies where justified.
+- **Pass 1b: P + C/O → L.** For each required entity, propose a
+  logical class with attributes; bind each attribute to physical
+  columns via `maps_to` edges.
+- **Feedback loops.** Three fire at construction time: an L gap
+  triggers O refinement; a confirmed O concept triggers L extension;
+  realising an L attribute reveals latent P structure. A fourth loop
+  fires continuously after navigation begins: query patterns reveal
+  where the graph needs more work.
 
 **Phase 2 — Navigation** is the mechanical downward traversal:
 C → O → L → P, following binding edges and computing the minimal
-covering subgraph.
+covering subgraph. The phase boundary is the confirmed concept set:
+steps before it are fuzzy (may require dialogue); steps after it are
+deterministic.
 
-### The Closed-Schema / Open-Facts Seam
+![Three movements through a concept graph: vertical navigation (blue), lateral discovery (orange), and backtracking from a dead end (red). The analyst's actual path is never the clean hierarchy.](figures/fig5-discovery-movements.pdf)
 
-One sentence, because it is the single seam most likely to confuse:
+### Three routes, one steady state
 
-> The model is **closed over the schema** and **open over the facts**,
-> and `complete(rel, σ)` is the single point at which they meet.
+There are three ways to start building the graph; all converge on the
+same operating model:
 
-The schema (M2 metamodel, M1 upper vocabulary, L5 physical layer) is
-a closed world: a property the schema does not declare does not exist.
-The facts (bindings, derivations, encoded values) are an open world:
-the absence of a binding means unknown, not false — unless
-`complete(rel, σ)` is explicitly asserted.
+- **Route A (concept-first):** Start with taxonomy or ontology, map
+  downward to data. Risk: comprehensive artefacts nobody uses.
+- **Route B (asset-first):** Start with data products, align upward
+  to concepts. Risk: local optimisation without coherence.
+- **Route C (use-case-first):** Start with high-value questions
+  spanning domains. Build the structure needed to answer them.
+  Risk: islands that do not reconcile.
 
----
+TMS favours Route C because its failure modes are more recoverable
+than Route A/B failures. All routes converge on a thin global sketch
+(shared types, core relationships, federation protocol) with
+domain-by-domain implementation underneath.
 
-## 8. The Six Invariants
+![Three starting strategies, one steady state. The choice is not permanent — it is a choice of entry point. Each route carries a characteristic risk.](figures/fig6-convergence.pdf)
 
-Six load-bearing properties the entire architecture commits to:
+### Constraints as data, not code
 
-| # | Property | Meaning | Enforced in |
-|---|----------|---------|-------------|
-| P1 | Multi-level reasoning independence | Changes at one level do not force changes at another | Layer separation in LinkML schema |
-| P2 | Bidirectional traceability | Concept → asset and asset → concept, both enumerable | MeaningEdge indices |
-| P3 | Multiple valid perspectives | Distinct agents may bind the same asset differently | Binding PK includes (asset, concept, σ) |
-| P4 | Non-destructive evolution | Adding a binding never invalidates existing valid ones | Append-only store with supersedes pointer |
-| P5 | Audit evidence as byproduct | Every binding carries non-null provenance | NOT NULL on provenance; loader contract |
-| P6 | Federated evolution | Local additions require no global coordination | Manifest-driven prefix allowlist |
+The meaning graph is not a passive store. Edges carry typed weights
+that parameterise inference, and conditional rules attach to nodes.
+Rules classify by **kind**, each compiling to a distinct executable
+head: definitional (constitutive derivation), authority (deontic
+gates), preference (soft penalty into the factor sum), mechanism
+(tagged to bar associative misuse), and guard (traversal filters).
 
-These six follow from six independent intellectual traditions —
-model-theoretic semantics [@tarski1933; @montague1970], semiotics
-[@ogden1923], structural linguistics [@saussure1916], pragmatic
-philosophy [@wittgenstein1953; @frege1892], conceptual space theory
-[@gardenfors2000; @gardenfors2014], and information flow theory
-[@barwise1997] — each of which prescribes a concrete architectural
-requirement that no other tradition provides.
-
-### Identity as Perspectival Isomorphism
-
-Entity identity is prerequisite for semantics but is itself
-parameterised by agent and context — perspectival isomorphism, not
-`owl:sameAs`:
-
-$$ \texttt{identifies(agent, entity\_a, entity\_b, context)} \rightarrow \texttt{binding} $$
-
-Two representations identify the same entity when they participate in
-compatible roles within a relational structure — homomorphism, not
-global equality. Identity decisions are first-class facts obeying the
-same provenance, scope, and decay discipline as any other binding.
-Scoped equivalence ($\texttt{equiv}(A, B, \sigma)$) is defeasible —
-a contested resolution surfaces like any other contestation.
+**Hard constraints** encode policy and regulatory requirements —
+violation means rejection. **Soft constraints** encode preferences —
+violation means confidence reduction. Both are **data in the graph**,
+not code in an engine. They carry provenance, temporal validity, and
+agent scope. Adding a constraint never invalidates existing bindings.
 
 ---
 
-## 9. The OVM Substrate
+## 7. The OVM Substrate
 
 OVM (Ontology Virtual Machine) is the formal reasoning substrate
 underneath TMS — a **specification**, not a product. It defines what
@@ -537,65 +493,30 @@ LinkML and OWL constructs *mean* as executable Datalog, and how the
 two languages connect via bridge predicates. Any system that
 implements these rules correctly is a valid OVM runtime.
 
-### Why OVM Exists
+### Why it exists
 
-The ontologist thinks in classes, properties, axioms (OWL, open-world).
-The data modeller thinks in tables, columns, constraints (SQL,
-closed-world). LinkML sits between them — `class_uri` for the
-ontologist, `required` for the modeller — but generated artefacts have
-traditionally been disconnected parallel exports. OVM unifies them:
-both sets of conventions are expressed as Datalog rules in the same
-program, and the bridge predicates connect them.
+The ontologist thinks in classes, properties, axioms (OWL,
+open-world). The data modeller thinks in tables, columns, constraints
+(SQL, closed-world). LinkML sits between them — `class_uri` for the
+ontologist, `required` for the modeller — but generated artefacts
+have traditionally been disconnected parallel exports. OVM unifies
+them: both sets of conventions are expressed as Datalog rules in the
+same program, and bridge predicates connect them.
 
-### Entailment in TMS2
+### Entailment in TMS
 
 No OWL DL reasoner runs anywhere in the system. There is no implicit
-description-logic entailment, no open-world inference, no chase-to-
-fixpoint over OWL axioms. OWL and LinkML constructs acquire their
-operational meaning by compiling into **explicit Datalog rules** that
-execute over the tuple substrate. The rule program *is* the semantics
-— that is what OVM names.
+description-logic entailment, no open-world inference, no
+chase-to-fixpoint over OWL axioms. OWL and LinkML constructs acquire
+their operational meaning by compiling into **explicit Datalog rules**
+that execute over the tuple substrate. The rule program *is* the
+semantics.
 
-"Entailment" in TMS2 always means explicit, stratified, decidable rule
-evaluation — never implicit DL closure.
+"Entailment" in TMS always means explicit, stratified, decidable rule
+evaluation — never implicit DL closure. The fragment is closed-world
+(scoped per relation), stratified, PTIME, and decidable.
 
-### Three OVM Zones
-
-- **Zone 1 — Equivalent subset (LinkML-Core ∩ OWL-RL).** Constructs
-  where both languages express identical semantics and round-trip is
-  lossless. Bridge predicates are load-bearing.
-- **Zone 2 — LinkML-only.** `slot_usage` overrides, `designates_type`,
-  `inlined` — data-modelling concerns OWL does not address.
-- **Zone 3 — OWL-only.** Existential restrictions, property chains,
-  GCIs — ontological reasoning LinkML does not need.
-
-### Entailment-Rule Scope (~18 rules)
-
-| Rule group | Count | What it does |
-|------------|-------|-------------|
-| Subsumption | 4 | `is_a` + `mixins` → transitive, reflexive closure |
-| Effective slots | 4 | Slot inheritance with `slot_usage` override |
-| Range resolution | 2 | Effective range with override precedence |
-| Required propagation | 2 | Required flag inheritance with override |
-| Abstract enforcement | 3 | Prevent direct instantiation |
-| Enum validation | 1 | Value must be in permissible values |
-| Type discrimination | 2 | `designates_type` discriminator |
-
-### Substrate and Engines
-
-Storage is passive; the engine is decoupled. The store holds tuple
-relations and answers retrieval; entailment, ranking, and similarity
-are computed by engines invoked over an adapter. Four engine paths:
-
-1. **SQL over tuples** (Postgres / DuckDB; default). Recursive CTEs
-   for transitive closure; stratum-by-stratum materialisation for
-   stratified negation.
-2. **Datalog engine** (Logica → SQL where compilation buys clarity).
-3. **External Datalog runtime** — kept available by pluggability.
-4. **Probabilistic complement** — factor graph over MeaningEdge tuples
-   for soft inference alongside Datalog hard entailment.
-
-### Standards over Invention
+### Standards over invention
 
 | Concern | Standard |
 |---------|----------|
@@ -606,52 +527,103 @@ are computed by engines invoked over an adapter. Four engine paths:
 | Vocabulary | SKOS [@w3c2009skos] |
 | Schema modelling | LinkML [@moxon2023] |
 
-TMS adopts W3C/community standards where they exist and composes them
-under a unifying substrate. This reduces integration cost, enables
-regulatory interoperability, and prevents vendor lock-in.
+TMS adopts W3C / community standards where they exist and composes
+them under a unifying substrate. This reduces integration cost,
+enables regulatory interoperability, and prevents vendor lock-in.
 
 ---
 
-## 10. Status and Next Steps
+## 8. The Six Invariants
 
-The TMS2 architecture as described in this paper and the companion
-ladder docs is the result of a deliberate refactoring from TMS-1.
-The key shifts:
+Six load-bearing properties constrain the entire architecture. Each is
+enforced mechanically; each follows from one of the six traditions.
 
-- **From monolithic paper to reasoning ladder** — one `tms-architecture.md`
-  synthesising four deeper reference docs (motivation, logical
-  architecture, formal model, technical architecture).
-- **From Postgres-specific implementation to decoupled substrate** —
-  tuples store with multiple engine paths.
-- **From implicit entailment to explicit OVM Datalog** — the rule
-  program *is* the semantics.
-- **From two outcomes to four** — OPEN was the missing signal; the
-  closed-schema/open-facts seam is now load-bearing.
-- **From single semiring to parametric provenance algebra** — the
-  seven-part shape unifies ranking, probability, staleness, and
-  contestation under one proof structure.
+| # | Property | Meaning |
+|---|----------|---------|
+| P1 | Multi-level reasoning independence | Changes at one level do not force changes at another |
+| P2 | Bidirectional traceability | Concept → asset and asset → concept, both enumerable |
+| P3 | Multiple valid perspectives | Distinct agents may bind the same asset differently |
+| P4 | Non-destructive evolution | Adding a binding never invalidates existing valid ones |
+| P5 | Audit evidence as byproduct | Every binding carries non-null provenance |
+| P6 | Federated evolution | Local additions require no global coordination |
 
-### Next Steps
+### Identity as perspectival isomorphism
 
-- **Technical architecture** — the fifth ladder doc, describing
-  current implementation posture (substrate, schema, pipelines,
-  naming conventions), is the next document to write.
-- **OVM implementation** — the ~18 Datalog entailment rules exist as
-  a spec; implementation across the four engine paths is in progress.
-- **Domain bootstrap pipeline** — federation contract, synthesis
-  process, and seven-stage domain onboarding.
-- **Standards alignment** — DPROD, DCON, and federation protocol
-  maturity.
+Entity identity is prerequisite for semantics but is itself
+parameterised by agent and context — perspectival isomorphism, not
+`owl:sameAs`:
+
+$$ \texttt{identifies}(\text{agent}, \text{entity\_a}, \text{entity\_b}, \text{context}) \rightarrow \text{binding} $$
+
+Two representations identify the same entity when they participate in
+compatible roles within a relational structure — homomorphism, not
+global equality. Scoped equivalence ($\texttt{equiv}(A, B, \sigma)$)
+is defeasible: a contested identity resolution surfaces like any
+other contestation.
 
 ---
 
-## References
+## 9. The Wider Vision: Semantipolis and Bazaar
+
+TMS operates inside a broader vision: a federated semantic city
+(Semantipolis) with a governed data marketplace (Bazaar) at its
+centre.
+
+```
+Semantipolis  →  the governed data city
+  Bazaar      →  the marketplace (find, understand, use, publish)
+    TMS       →  the semantic infrastructure (layers, graph, interprets)
+      OVM     →  the reasoning substrate (Datalog entailment)
+```
+
+**Semantipolis** is the overall shape — a federated semantic city
+where neighbourhoods (domains) evolve independently but share
+standards, vocabularies, and contracts at their boundaries. Three
+invariants hold at boundaries: semantic bijectivity (every data
+product maps bidirectionally to the global semantic model),
+contractual state integrity (contracts are stateful, executable
+artefacts), and idempotent flux (all exchanges are deterministic and
+replayable).
+
+**Bazaar** is the product surface — a governed marketplace where
+producers describe and publish data products, and consumers discover,
+evaluate, and obtain governed access. Bazaar does not move data; it
+moves *understanding*. It operates across four semantic planes:
+
+| Plane | Question | Standards |
+|-------|----------|-----------|
+| Inventory | What exists? | DCAT, DPROD |
+| Semantics | What does it mean? | SKOS, LinkML |
+| Evidence | Is it trustworthy? | PROV-O, DQV |
+| Governance | Can I use it? | ODRL, DCON |
+
+Governance, data quality, lineage, and access control are **not** a
+sixth layer. They are concept hierarchies in the meaning graph,
+applied as overlays on any traversal. This is what makes compliance
+and audit queries rather than documentation projects — satisfying
+regulatory expectations like BCBS 239 [@bcbs2013] and the ECB RDARR
+Guide [@ecb2024] by construction rather than by parallel artefact
+production.
+
+---
+
+## 10. Document Ladder
+
+This paper is the single-entry overview. For depth, the document
+ladder is increasingly technical:
+
+1. **[semantipolis-and-bazaar.md](semantipolis-and-bazaar.md)** —
+   vision paper: Semantipolis, Bazaar, and TMS's place in that world.
+2. **[motivation.md](motivation.md)** — why the meaning gap and the
+   six traditions force this model shape; competitive landscape.
+3. **[logical-architecture.md](logical-architecture.md)** — the model
+   in reference form: layers, `interprets`, `relevance`, MeaningEdge,
+   situations, AAG, OVM.
+4. **[formal-model.md](formal-model.md)** — semantic spine: six
+   invariants, primitive function, semiring readings, AAG outcomes,
+   closed-schema / open-facts seam.
+5. **[technical-architecture.md](technical-architecture.md)** — how
+   this model is currently implemented; the replaceable implementation
+   posture.
 
 <!-- pandoc generates the References section automatically from references.bib -->
-
-*Core TMS2 document ladder:*
-- *[semantipolis-and-bazaar.md](semantipolis-and-bazaar.md) — vision paper: Semantipolis, Bazaar, and TMS's place in that world.*
-- *[motivation.md](motivation.md) — why the meaning gap and the six traditions force this model shape.*
-- *[logical-architecture.md](logical-architecture.md) — the model: layers, interprets, relevance, MeaningEdge, situations, AAG, OVM.*
-- *[formal-model.md](formal-model.md) — semantic spine: invariants, primitive function, semiring readings, AAG outcomes, closed-schema/open-facts seam.*
-- *[technical-architecture.md](technical-architecture.md) — how this model is currently implemented; the replaceable implementation posture.*
