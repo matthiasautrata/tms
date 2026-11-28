@@ -264,7 +264,7 @@ when a future paper-authoring cycle resumes them.
 ## 9. References
 
 The traditions whose conclusions the architecture relies on are
-named in [`motivation.md`](motivation.md) §3. The specific
+named in `FRAMING.md` (in `llm-policy-reasoning`), under *Shared Commitments*. The specific
 provenance-semiring result that frames §4 above:
 
 - **Green, T.J., Karvounarakis, G. & Tannen, V. (2007).** Provenance

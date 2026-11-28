@@ -6,8 +6,8 @@ This document is "just the facts" — what TMS2 models, named once.
 Operational and module choices live in
 [`technical-architecture.md`](technical-architecture.md). Architectural
 commitments and their rationale live in
-[`../decisions.md`](../decisions.md). In the core document ladder this
-is the model reference between [`motivation.md`](motivation.md) and
+[`../decisions.md`](../decisions.md). In the technical ladder this
+is the model reference before
 [`formal-model.md`](formal-model.md); the implementation in
 [`technical-architecture.md`](technical-architecture.md) is downstream
 and replaceable.
@@ -129,8 +129,8 @@ Bazaar  →  what users see (find, understand, use, publish)
 ```
 
 **Bazaar** is the product surface — a governed data marketplace built
-on four planes (Inventory / Semantics / Evidence / Governance). See
-[`semantipolis-and-bazaar.md`](semantipolis-and-bazaar.md).
+on four planes (Inventory / Semantics / Evidence / Governance). The
+vision is harvested to `FRAMING.md` in `llm-policy-reasoning`.
 
 **TMS** (The Meaning Stack) is the internal architecture of Bazaar's
 Semantics plane — five abstraction layers, a meaning graph with
@@ -1097,11 +1097,9 @@ The load-bearing properties, each established where noted:
 
 ## See also
 
-- [`semantipolis-and-bazaar.md`](semantipolis-and-bazaar.md) —
-  product / board-facing vision: Semantipolis, Bazaar, and TMS's
-  place in that world.
-- [`motivation.md`](motivation.md) — why the meaning gap and the six
-  traditions force this model shape.
+- `FRAMING.md` in `llm-policy-reasoning` — the meaning gap, the six
+  traditions, the wider vision (Semantipolis, Bazaar), and what the
+  sources leave unresolved.
 - [`formal-model.md`](formal-model.md) — semantic spine: invariants,
   primitive function, semiring readings, AAG outcomes, and the
   closed-schema / open-facts seam.
