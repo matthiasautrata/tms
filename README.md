@@ -14,6 +14,7 @@ ladder.
 | [`motivation.md`](motivation.md) | **Why** — the meaning gap, six intellectual traditions, competitive landscape | Technical readers new to TMS |
 | [`logical-architecture.md`](logical-architecture.md) | **The model** — layers, `interprets`, meaning graph, constraints, AAG, OVM | Architects, implementers |
 | [`formal-model.md`](formal-model.md) | **Semantic spine** — six invariants, primitive function, semiring readings, AAG outcomes | Modellers, verification |
+| [`tms-ovm.md`](tms-ovm.md) | **Substrate proposal** — OVM widened to the IR: small core, open module system, engine deferral | Architects, implementers |
 | [`technical-architecture.md`](technical-architecture.md) | **Implementation posture** — substrate, schema, naming, pipelines | Engineers (forthcoming) |
 
 The ladder is increasingly technical. Start with the white paper for

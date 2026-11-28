@@ -946,6 +946,10 @@ It defines what LinkML and OWL constructs *mean* as executable
 Datalog, and how the two languages connect via bridge predicates. Any
 system that implements these rules correctly is a valid OVM runtime.
 
+> A proposal to widen this scope — OVM as the IR shared by every
+> frontend, with a small core and an open module system — is in
+> [`tms-ovm.md`](tms-ovm.md). Nothing in it supersedes this section.
+
 ### Entailment in TMS2: explicit rule evaluation, not implicit DL closure
 
 **Canonical position.** No OWL DL reasoner runs anywhere in the system,
