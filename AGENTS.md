@@ -2,14 +2,16 @@
 
 Standing rules for this repository. Recovered from `CLAUDE.md`, which was deleted in 08984ec.
 
-**TMS** — "The Meaning Stack" white paper. Problem framing + principles + strategies for semantic infrastructure in enterprises. Technology-neutral. No code.
+**TMS** — The Meaning Stack: the meaning layer for enterprise data. Technology-neutral. No code.
 
 ## Normative Sources
 
-1. `tms-architecture.md` — the paper itself. Source of truth for all content.
-2. `references.bib` — every factual claim must trace here.
+1. `logical-architecture.md` — the model. Source of truth for what TMS2 models.
+2. `formal-model.md` — the semantic spine: the invariants, the primitive function, the semiring readings, the AAG outcomes.
 
-## Key Constraints (from resolved design decisions now baked into the draft)
+## Key Constraints
+
+These governed the white paper, archived 2026-11-28 (see `HISTORY.md`). They are kept until the standing rules are reworked.
 
 | Rule | Origin |
 |------|--------|
