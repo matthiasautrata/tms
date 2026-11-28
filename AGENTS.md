@@ -4,6 +4,8 @@ Standing rules for this repository. Recovered from `CLAUDE.md`, which was delete
 
 **TMS** — The Meaning Stack: the meaning layer for enterprise data. Technology-neutral. No code.
 
+**Shared ways of working:** `~/src/notes/ways-of-working/ways-of-working.md` (the notes vault) states the conventions common to all projects. This file instantiates them; a rule here that contradicts one there is raised with the owner, not silently kept.
+
 ## Normative Sources
 
 1. `logical-architecture.md` — the model. Source of truth for what TMS2 models.
