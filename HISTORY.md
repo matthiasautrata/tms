@@ -49,3 +49,17 @@ harvest.
 **Commit range.** `2012a11` (2026-02-09, `tms-architecture.md` first added) and `7434cc7`
 (2026-06-30, the TMS-2 core document ladder) through `5a80d4a` (2026-07-01, the white-paper rewrite).
 The archive commit follows.
+
+## Earlier removals — the TMS2 cleanup (2026-07-01)
+
+**Tag:** `pre-cleanup-2026-07-01`, added retroactively on 2026-11-28.
+
+**Removed in `08984ec`:** `CLAUDE.md`, `LLM.md`, `archive/c.md`, `archive/tms-engine.md`,
+`archive/tms-implementation_1.md`, `sample.md`, `tms-design.md`, `tms-discovery.md`,
+`tms-enhancements.md`, `tms-implementation.md`, `tms-queryable-schema-comparison.md`.
+
+That cleanup recorded no tag and no history, so those files were reachable only by commit hash. The
+tag now makes them reachable by name, as the housekeeping rule requires. Two of them still matter:
+`tms-queryable-schema-comparison.md` holds the TypeDB / Datahike / F-logic assessment and the
+replikativ-ecosystem review of 2026-04-14, and `CLAUDE.md` is the standing-rules file that `AGENTS.md`
+was recovered from.
