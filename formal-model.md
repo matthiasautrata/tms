@@ -272,7 +272,7 @@ provenance-semiring result that frames §4 above:
 
 Tradition-grounding references — Tarski, Montague, Ogden & Richards,
 Saussure, Frege, Wittgenstein, Gärdenfors, Barwise & Seligman — are
-discussed in motivation §3. Recent ontological-foundations work
+discussed in `FRAMING.md` (in `llm-policy-reasoning`). Recent ontological-foundations work
 (Guarino, Guizzardi, Mylopoulos) reaches the same architectural
 conclusion from a different direction; see the same section.
 
